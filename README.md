@@ -340,7 +340,7 @@ ChimeraLink window (or use *Settings → This device*), or run
 
 A laptop that should keep receiving with its lid closed must not suspend when the lid
 closes: see
-[The laptop sleeps or drops off the network](docs/TROUBLESHOOTING.md#the-laptop-sleeps-or-drops-off-the-network).
+[A Linux computer sleeps or drops off the network](docs/TROUBLESHOOTING.md#a-linux-computer-sleeps-or-drops-off-the-network).
 
 **Prefer a script?** `install-linux.sh` does the same with a few extras: put it next to the
 `chimeralink-linux-*` files (a USB stick is fine) and run `sh install-linux.sh`. It picks the
@@ -777,17 +777,18 @@ suspects:
   Wi-Fi, no *AP isolation*, no VPN in the way). On a Mac, *System Settings → Privacy &
   Security → Local Network* → **ChimeraLink** must be on. On Linux, if `ufw` is on, allow
   port 47474 TCP and UDP. Still nothing? Add it by address: click **Add by address** next to
-  *Nearby* and type its host name with `.local` (such as `linux-pc.local`) or its IP. See
+  *Nearby* and type its IP address (on a Mac, a Linux computer's `.local` name such as
+  `linux-pc.local` works too). See
   [The other computer doesn't show up](docs/TROUBLESHOOTING.md#the-other-computer-doesnt-show-up).
 - **A Linux computer doesn't receive while nobody is logged in:** check the service with
   `systemctl --user status chimeralink` and lingering with
   `loginctl show-user $USER -p Linger`. See
-  [The background service](docs/TROUBLESHOOTING.md#the-background-service-on-the-linux-laptop).
+  [The background service](docs/TROUBLESHOOTING.md#the-background-service-on-linux).
 - **No tray icon, notifications without buttons, the window opens as a browser tab, the
   clipboard isn't filled (Linux):** see
-  [The desktop companion](docs/TROUBLESHOOTING.md#the-desktop-companion-on-the-linux-laptop).
+  [The desktop companion](docs/TROUBLESHOOTING.md#the-desktop-companion-on-linux).
 - **A Linux laptop is unreachable after you close the lid:** it went to sleep; see
-  [The laptop sleeps](docs/TROUBLESHOOTING.md#the-laptop-sleeps-or-drops-off-the-network).
+  [A Linux computer sleeps](docs/TROUBLESHOOTING.md#a-linux-computer-sleeps-or-drops-off-the-network).
 - **A message you haven't seen before** ("This link has expired", "ChimeraLink is open in
   another window", "Lost the connection to …", "… is busy", "Couldn't set up the
   verification code with …", "Your trusted device … isn't online"): see

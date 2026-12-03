@@ -1,10 +1,10 @@
 # ChimeraLink troubleshooting
 
-Step-by-step fixes for the setup ChimeraLink is built for: Macs plus a Linux computer with
-Ubuntu 26.04 (GNOME on Wayland) that may run with its lid closed and nobody logged in. This
-guide calls the Linux computer *the laptop*; the same steps apply to a Linux desktop. Start
-with the [quick checklist](#quick-checklist); the sections after it go deeper. Windows notes
-are at the end and untested.
+Step-by-step fixes for ChimeraLink on Macs and Linux computers. The Linux steps are written
+for Ubuntu 26.04 with GNOME on Wayland, which ChimeraLink is made for and tested on. They
+also cover a Linux computer that receives with nobody logged in, such as a home server or a
+laptop with its lid closed. Start with the [quick checklist](#quick-checklist); the sections
+after it go deeper. Windows notes are at the end and untested.
 
 - [Quick checklist](#quick-checklist)
 - [The other computer doesn't show up](#the-other-computer-doesnt-show-up)
@@ -22,9 +22,9 @@ are at the end and untested.
 - [Messages and what they mean](#messages-and-what-they-mean)
 - [Warnings at the top of the window](#warnings-at-the-top-of-the-window)
 - [Received files](#received-files)
-- [The background service on the Linux laptop](#the-background-service-on-the-linux-laptop)
-- [The desktop companion on the Linux laptop](#the-desktop-companion-on-the-linux-laptop)
-- [The laptop sleeps or drops off the network](#the-laptop-sleeps-or-drops-off-the-network)
+- [The background service on Linux](#the-background-service-on-linux)
+- [The desktop companion on Linux](#the-desktop-companion-on-linux)
+- [A Linux computer sleeps or drops off the network](#a-linux-computer-sleeps-or-drops-off-the-network)
 - [Installing on Linux](#installing-on-linux)
 - [Mac problems](#mac-problems)
 - [Transfers are slow](#transfers-are-slow)
@@ -37,19 +37,21 @@ are at the end and untested.
 
 ## Quick checklist
 
-1. ChimeraLink is **running on both computers**: the menu bar icon on the Mac; on the laptop
-   `chimeralink status` says "ChimeraLink … is running" (see
-   [the background service](#the-background-service-on-the-linux-laptop)).
+1. ChimeraLink is **running on both computers**: on a Mac, its icon is in the menu bar; on
+   Linux, `chimeralink status` says "ChimeraLink … is running" (see
+   [the background service](#the-background-service-on-linux)).
 2. Both are on the **same network**: same router, not a guest network, no VPN in the way.
-3. Receiving isn't **Off** on the receiver (*Receive From → No One* in the menu bar/tray menu;
-   on the laptop: `chimeralink config get receive_mode`).
+3. Receiving isn't **Off** on the receiving computer (*Receive From → No One* in the menu bar
+   or tray menu; on Linux: `chimeralink config get receive_mode`).
 4. **Mac:** *System Settings → Privacy & Security → Local Network* → **ChimeraLink** is on.
-5. **Laptop:** if `ufw` is on, port **47474 TCP and UDP** is allowed.
-6. **Laptop:** it's awake: on the charger, and closing the lid doesn't suspend it (see
-   [the laptop sleeps](#the-laptop-sleeps-or-drops-off-the-network)).
-7. Still invisible after ten seconds? On the Mac, **add the laptop by address**: click
-   **Add by address** next to *Nearby* and type its host name with `.local` (for example
-   `linux-laptop.local`) or its IP address.
+5. **Linux:** if `ufw` is on, port **47474 TCP and UDP** is allowed.
+6. **Both are awake:** a sleeping computer can't be found. A Linux laptop that should keep
+   receiving unattended (idle or with its lid closed) must be on the charger, and closing
+   the lid must not suspend it (see
+   [A Linux computer sleeps](#a-linux-computer-sleeps-or-drops-off-the-network)).
+7. Still invisible after ten seconds? **Add the other computer by address**: click
+   **Add by address** next to *Nearby* and type its IP address or, on a Mac, a Linux
+   computer's host name with `.local` (for example `linux-pc.local`).
 
 ChimeraLink's *Settings → Diagnostics* shows which network interfaces it uses and how many
 discovery messages it has sent and received; **Copy details** copies it all for a bug report.
@@ -155,7 +157,7 @@ sudo ufw status                                        # "Status: inactive" = no
 sudo ufw allow 47474/tcp && sudo ufw allow 47474/udp
 ```
 
-To allow only your home network, use for example
+To allow only your local network, use for example
 `sudo ufw allow from 203.0.113.0/24 to any port 47474 proto tcp` (and the same with
 `proto udp`).
 
@@ -166,7 +168,7 @@ sudo firewall-cmd --state
 sudo firewall-cmd --permanent --add-port=47474/tcp --add-port=47474/udp && sudo firewall-cmd --reload
 ```
 
-If you share installers from the laptop (*Get ChimeraLink on another device*), also allow
+If you share installers from this computer (*Get ChimeraLink on another device*), also allow
 `47476/tcp` for as long as sharing is on. And if another program holds port 47474, ChimeraLink
 moves to another TCP port: `chimeralink status` shows the one in use on its `Ports:` line (it
 reads `Ports:       peer 47474, UI 47475` when nothing moved); allow that one or free 47474.
@@ -174,17 +176,18 @@ reads `Ports:       peer 47474, UI 47475` when nothing moved); allow that one or
 ### 7. Add the computer by address
 
 When automatic discovery is blocked but the computers can still reach each other, add the
-other computer by address. On the Mac, click **Add by address** next to *Nearby* and type
-the laptop's host name followed by `.local`, for example **`linux-laptop.local`** (Ubuntu
-announces it on the local network; `hostname` on the laptop prints the name), or its IP
-address (see [step 1](#1-same-network-same-subnet)). The help that appears after a few
-seconds without any device found has the same field, and so does *Settings → Devices
-added by address*.
+other computer by address. In the ChimeraLink window, click **Add by address** next to
+*Nearby* and type the other computer's IP address (see [step 1](#1-same-network-same-subnet)).
+On a Mac you can also type a Linux computer's host name followed by `.local`, for example
+**`linux-pc.local`**: Ubuntu announces the name on the local network, and `hostname` on
+that computer prints it. The help that appears after a few seconds without any device
+found has the same field, and so does *Settings → Devices added by address*.
 Add `:PORT` if it uses another port. ChimeraLink remembers the address and checks every 30
 seconds whether that computer is online.
 
-From the laptop, `chimeralink send --to 203.0.113.23 --text hello` reaches the Mac by its IP
-address directly.
+On the command line, `chimeralink send --to 203.0.113.23 --text hello` reaches the computer
+with that IP address directly. From Linux, use the other computer's IP address, not its
+`.local` name.
 
 IP addresses can change when computers reconnect. The `.local` name doesn't; for IP
 addresses, give the computer a fixed address in your router (often called a *DHCP
@@ -192,15 +195,17 @@ reservation*).
 
 ### 8. Check from the command line
 
-On the computer that should *send* (on the Mac, `chimeralink` needs
-`./dist/install-macos.sh --cli` once):
+Run these on the computer that should *send*. Put the other computer's IP address in place
+of `203.0.113.23`; from a Mac, a Linux computer's `.local` name (such as `linux-pc.local`)
+works too, but from Linux, use the IP address. On a Mac, the `chimeralink` command needs
+one run of `install-macos.sh --cli` first.
 
-| Test | On the Mac | On the laptop |
-|---|---|---|
-| Can it see the other computer at all? | `ping -c 3 linux-laptop.local` | `ping -c 3 203.0.113.23` (the Mac's IP) |
-| Is the transfer port reachable? | `nc -vz linux-laptop.local 47474` | `nc -vz 203.0.113.23 47474` |
-| What does ChimeraLink discover? | `chimeralink devices --wait 5s` | `chimeralink devices --wait 5s` |
-| Can ChimeraLink send directly? | `chimeralink send --to linux-laptop.local --text hello` | `chimeralink send --to 203.0.113.23 --text hello` |
+| Test | Command |
+|---|---|
+| Can it see the other computer at all? | `ping -c 3 203.0.113.23` |
+| Is the transfer port reachable? | `nc -vz 203.0.113.23 47474` |
+| What does ChimeraLink discover? | `chimeralink devices --wait 5s` |
+| Can ChimeraLink send directly? | `chimeralink send --to 203.0.113.23 --text hello` |
 
 What the results mean:
 
@@ -208,7 +213,7 @@ What the results mean:
 |---|---|---|
 | yes | – | Discovery works. If the window still doesn't show it, quit and reopen ChimeraLink. |
 | no | works | The computers can talk, but discovery messages (UDP) are blocked: router isolation or mesh, different subnets, NAT between the computers, or a firewall that allows TCP but not UDP. Allow UDP 47474 or [add by address](#7-add-the-computer-by-address). |
-| no | fails | The receiver isn't reachable: check that ChimeraLink runs there, the address, its firewall ([Mac](#5-mac-firewall), [Ubuntu](#6-ubuntu-firewall)), the Mac's [Local Network permission](#4-mac-local-network-permission), a VPN, AP isolation, or a [sleeping laptop](#the-laptop-sleeps-or-drops-off-the-network). |
+| no | fails | The receiver isn't reachable: check that ChimeraLink runs there, the address (from Linux, an IP address), its firewall ([Mac](#5-mac-firewall), [Ubuntu](#6-ubuntu-firewall)), a Mac's [Local Network permission](#4-mac-local-network-permission), a VPN, AP isolation, or a sleeping computer ([Linux](#a-linux-computer-sleeps-or-drops-off-the-network)). |
 
 A computer with many network interfaces (for example more than 30 Docker networks or VM
 bridges) lists at most 32 of its addresses in its discovery messages: the address it uses
@@ -223,9 +228,10 @@ older versions. For a version from before signed discovery the log says
 `ignoring unsigned announcements from <IP> ("<name>"): that device needs a newer ChimeraLink`;
 for the first signed version it says `ignoring announcements in an older format from <IP>
 ("<name>"): that device needs a newer ChimeraLink`. In both cases the *Ignored packets* counter
-in *Settings → Diagnostics* goes up. Update ChimeraLink on the other computer (on the laptop: run
-the new `chimeralink-linux-x64 install`). Until then, Refresh (the network scan) or
-[adding it by address](#7-add-the-computer-by-address) still finds it.
+in *Settings → Diagnostics* goes up. Update ChimeraLink on the other computer (on Linux, run
+the new `chimeralink-linux-x64 install`; on a Mac, the new `install-macos.sh`). Until then,
+*Search again* (the network scan) or [adding it by address](#7-add-the-computer-by-address)
+still finds it.
 
 The verification code also needs the same version on both sides. A receiver with the
 current version waits 15 seconds for an older sender's half of the code and then declines
@@ -247,10 +253,10 @@ The sender sees the reason. The common ones:
 | Message | What it means | What to do |
 |---|---|---|
 | Declined by *name* | The other person clicked Decline. | Ask them. |
-| *name* is not receiving files right now | The receiver has receiving switched **Off**. | Switch it to *Everyone nearby* or *Trusted devices only* on the receiver (laptop: `chimeralink config set receive_mode everyone`). |
-| *name* only accepts from trusted devices | The receiver has **Trusted devices only**, and you aren't trusted there. | On the receiver, trust you (`chimeralink trust "MacBook Pro"` on the laptop), or switch to *Everyone nearby* for a moment and tick *Always accept* when your request arrives. |
+| *name* is not receiving files right now | The receiver has receiving switched **Off**. | Switch it to *Everyone nearby* or *Trusted devices only* on the receiver (command line: `chimeralink config set receive_mode everyone`). |
+| *name* only accepts from trusted devices | The receiver has **Trusted devices only**, and you aren't trusted there. | On the receiver, trust the sending computer (for example `chimeralink trust "MacBook Pro"`), or switch to *Everyone nearby* for a moment and tick *Always accept* when your request arrives. |
 | Not enough disk space on *name* | The receiver needs the transfer's size plus 64 MB free. | Free up space on the receiver or choose another download folder there (`chimeralink config set download_dir …`). |
-| No response from *name* | Nobody accepted within 3 minutes. On a laptop with nobody logged in, only `chimeralink accept` over SSH can answer. If the other computer never answers at all (not even when its 3 minutes are up), the sending computer gives up by itself 3½ minutes after its code appeared and takes the request back. | Trust your Mac on the laptop once (`chimeralink trust "MacBook Pro"`), then its transfers are accepted automatically. |
+| No response from *name* | Nobody accepted within 3 minutes. On a Linux computer with nobody logged in, only `chimeralink accept` over SSH can answer. If the other computer never answers at all (not even when its 3 minutes are up), the sending computer gives up by itself 3½ minutes after its code appeared and takes the request back. | On the receiving computer, trust the sending one once (for example `chimeralink trust "MacBook Pro"`); then its transfers are accepted automatically. |
 | *name* is busy - try again in a moment | The receiver already has too many unanswered requests from devices it doesn't trust (8 in total, or 2 from you), those waiting requests already list too many files (more than 64 MB of file list), or it is getting more requests than it reads at once. A request that its sender took back (cancelled, or the connection dropped) still counts until it would have timed out, 3 minutes after it appeared, and declining requests doesn't clear those places. Requests from trusted devices are counted separately and have their own capacity. | Answer or decline the waiting requests on the receiver, and try again (within 3 minutes the taken-back requests stop counting). If it keeps happening, something on the network may be flooding the receiver; trusting your own computers keeps them unaffected. |
 | Couldn't set up the verification code with *name*. | Before the receiver asks its user, the two computers exchange what they need for the request's code. That didn't work: the connection dropped or stalled at that moment, it didn't finish within 15 seconds, or the receiver's answer didn't check out. Nothing was shown on the receiver, or the request was taken away again. | Send again. If it keeps happening with the same device, check that both run the same ChimeraLink version ([step 9](#9-same-chimeralink-version-on-both-computers)) and the network path (VPN, weak Wi-Fi). If it happens only with that one device and nothing explains it, something may be interfering: compare its fingerprint ([below](#the-verification-codes-dont-match)). |
 | The other device didn't finish the verification. | Shown on a sending computer with an older ChimeraLink: the receiver waited 15 seconds for the sender's half of the verification code. | Update ChimeraLink on the sending computer ([step 9](#9-same-chimeralink-version-on-both-computers)). |
@@ -258,10 +264,10 @@ The sender sees the reason. The common ones:
 | “*file*” changed while sending | A file got smaller or changed while it was being sent. | Wait until the file is finished (a download, a recording, a training checkpoint) and send again. |
 | The upload did not start in time | The receiver accepted, but the data didn't start within 2 minutes (the receiver shows "Sender never started"). | Usually the sender went to sleep or lost the network. Send again. |
 | Transfer interrupted, or Interrupted | The connection broke during the transfer, or ChimeraLink was quit or the computer shut down. | Send again. Nothing half-finished was saved. |
-| Security check failed: *name*'s identity has changed. | None of the device's addresses answered with the key ChimeraLink expected (for example, it was reset and has a new identity). ChimeraLink first tries every known address, so another computer on the same IP alone doesn't cause this. | Refresh, remove and re-add a manually added address, and trust it again if needed. If nothing changed on that computer, compare its fingerprint ([below](#the-verification-codes-dont-match)): someone may be impersonating it. |
+| Security check failed: *name*'s identity has changed. | None of the device's addresses answered with the key ChimeraLink expected (for example, it was reset and has a new identity). ChimeraLink first tries every known address, so another computer on the same IP alone doesn't cause this. | Click *Search again*, remove and re-add a manually added address, and trust it again if needed. If nothing changed on that computer, compare its fingerprint ([below](#the-verification-codes-dont-match)): someone may be impersonating it. |
 
 **Nothing appears on the receiver.** If its receiving is *Off* or *Trusted devices only*,
-requests are declined without a prompt. On the laptop, requests show up as notifications
+requests are declined without a prompt. On Linux, requests show up as notifications
 only while someone is logged in; otherwise they're in the service log
 ([below](#requests-while-nobody-is-logged-in)).
 
@@ -308,7 +314,7 @@ Then check the device itself:
 |---|---|---|
 | This link has expired. Open ChimeraLink again. | A ChimeraLink window | Windows open with a one-time code that works once and for one minute (so the access token never appears on a command line). Open ChimeraLink again from the app menu, the tray icon or `chimeralink open`. A reload keeps working: the window remembers its access for as long as it's open. |
 | ChimeraLink is open in another window. | An older ChimeraLink window | ChimeraLink keeps one window, and the newest one wins. Click **Use this window** to continue in this one, or just close it. A window that is still sending files stays open until they're sent. |
-| This ChimeraLink belongs to another user of this computer. | A browser or script on the laptop | You're connected as a different Linux user from the one ChimeraLink runs as; ChimeraLink only accepts its own user. Use that user's session (or `sudo -u` that user). |
+| This ChimeraLink belongs to another user of this computer. | A browser or script on Linux | You're connected as a different Linux user from the one ChimeraLink runs as; ChimeraLink only accepts its own user. Use that user's session (or `sudo -u` that user). |
 | This folder is too big to send from the ChimeraLink window. | The window | Sending through the window has a size limit for the file list. Right-click the folder in Files → *Scripts* → **Send with ChimeraLink** (Finder: *Quick Actions*), or run `chimeralink send --to DEVICE PATH`. |
 | Your trusted device "MacBook Pro" (4F2A-9C1B) isn't online. | `chimeralink send --to`, `chimeralink trust` | You asked for a trusted device by name or ID and it's asleep or away. If the message adds "Another device called … is online … but it isn't the trusted one", some other device uses the same name: only send to it with its ID (`--to 7C10-22AB`) if you know it's yours. |
 | Note: "…" isn't a trusted device yet. If it asks to accept, check that both screens show the same verification code. | `chimeralink send --to` | You picked a device you haven't trusted by its name. If the other device asks its user, the *Waiting for …* line shows the request's code: compare it with the code on the receiver's screen before it's accepted. If the send goes through without a code, that device accepted at once (it trusts this computer, or pretends to), so no code could check it: compare its fingerprint, then trust it. |
@@ -317,14 +323,14 @@ Then check the device itself:
 | couldn't remove ChimeraLink's login item, so it may still start when you log in | `chimeralink install` | Delete `~/.config/autostart/chimeralink.desktop` by hand and turn *Open ChimeraLink when I log in* off in Settings. |
 | couldn't save "Open ChimeraLink when I log in" as off | `chimeralink install --no-autostart` | A ChimeraLink was still running, or config.json isn't writable. Turn the setting off in ChimeraLink's Settings. |
 | Trusted "…" (…). Check that … shows the fingerprint … under Settings → About. | `chimeralink trust` | Compare the fingerprint with the one that device shows under *Settings → About* (or in `chimeralink status` on it). If it differs, run `chimeralink untrust <ID>` right away. |
-| ChimeraLink isn’t answering right now. This window reconnects by itself. | A ChimeraLink window, which is dimmed and says *Reconnecting…* | ChimeraLink stopped or is restarting (quit, crash, update), and the window refuses actions until it is back. Wait a moment. If it stays that way, open ChimeraLink again from the app menu or the tray icon (on the laptop: `systemctl --user start chimeralink`), and close the old window rather than reloading it. |
+| ChimeraLink isn’t answering right now. This window reconnects by itself. | A ChimeraLink window, which is dimmed and says *Reconnecting…* | ChimeraLink stopped or is restarting (quit, crash, update), and the window refuses actions until it is back. Wait a moment. If it stays that way, open ChimeraLink again from the app menu or the tray icon (on Linux: `systemctl --user start chimeralink`), and close the old window rather than reloading it. |
 | This ChimeraLink only answers connections from this computer's own loopback address. | A browser or script | Something connected to ChimeraLink's window address from one of this computer's network addresses instead of 127.0.0.1 (a program bound to the LAN or docker0 address, or a port forward). Open ChimeraLink from the app menu, or use http://127.0.0.1:\<port>. |
-| This ChimeraLink couldn't check who is connecting. | A ChimeraLink window or the `chimeralink` command on the laptop | ChimeraLink couldn't tell which user account opened the connection, so it refused every request on it. Open ChimeraLink again from the app menu or the tray icon. If it keeps happening, look in chimeralink.log for "couldn't tell which user opened the connection". |
-| Something else is answering on ChimeraLink's address. | A ChimeraLink window | The window lost its connection, and whatever answers on ChimeraLink's local address now can't prove it is your ChimeraLink, so the window stopped and never sent its key there. This happens when another program took ChimeraLink's port while ChimeraLink was restarting, or when ChimeraLink now uses a different settings folder. Close the window and open ChimeraLink again. If it keeps happening, check what listens on the port (`ss -ltnp 'sport = :47475'` on Linux, `lsof -nP -iTCP:47475 -sTCP:LISTEN` on a Mac), then restart ChimeraLink (`systemctl --user restart chimeralink`). The window then shows this message on a page of its own, so reloading it can't load the other program's page. |
+| This ChimeraLink couldn't check who is connecting. | A ChimeraLink window or the `chimeralink` command on Linux | ChimeraLink couldn't tell which user account opened the connection, so it refused every request on it. Open ChimeraLink again from the app menu or the tray icon. If it keeps happening, look in chimeralink.log for "couldn't tell which user opened the connection". |
+| Something else is answering on ChimeraLink's address. | A ChimeraLink window | The window lost its connection, and whatever answers on ChimeraLink's local address now can't prove it is your ChimeraLink, so the window stopped and never sent its key there. This happens when another program took ChimeraLink's port while ChimeraLink was restarting, or when ChimeraLink now uses a different settings folder. Close the window and open ChimeraLink again. If it keeps happening, check what listens on the port (`ss -ltnp 'sport = :47475'` on Linux, `lsof -nP -iTCP:47475 -sTCP:LISTEN` on a Mac), then restart ChimeraLink (on Linux: `systemctl --user restart chimeralink`). The window then shows this message on a page of its own, so reloading it can't load the other program's page. |
 | Your file couldn't be accessed (ERR_FILE_NOT_FOUND) | A reloaded ChimeraLink window in a browser | The window had said ChimeraLink has quit, or that something else is answering on its address. Such a window never loads anything from ChimeraLink's address again. Close it and open ChimeraLink again from the app menu, the tray icon or `chimeralink open`. |
 | `holds port N, so ChimeraLink uses it instead of port M` | The log | `chimeralink.socket`, which holds the background service's window port, still listens on port N, but ChimeraLink was given port M (`ui_port` in config.json, or `--ui-port` in the service's command line). Only `ui_port` moves the socket: set `"ui_port": M` in `~/.config/chimeralink/config.json` (and take any `--ui-port` out of the service), then run `chimeralink install`. See [Changing the window port](#changing-the-window-port). |
 | `not using the socket that systemd passed` | The log | `chimeralink.socket` was edited to listen somewhere other than 127.0.0.1. Run `chimeralink install` to rewrite it. |
-| Pick a name that doesn't look like a device ID. | Settings, first run, `chimeralink config set device_name` | Names like 6178-89A9 look like a device ID, which the device list and `--to` also use. Choose a name with other letters or spaces, for example "Morgan's laptop". |
+| Pick a name that doesn't look like a device ID. | Settings, first run, `chimeralink config set device_name` | Names like 6178-89A9 look like a device ID, which the device list and `--to` also use. Choose a name with other letters or spaces, for example "Home server". |
 | `peer table full` / `too many new devices announced from <IP> within a minute (the address may be spoofed)` | The log | A device on your network is announcing many made-up devices, possibly pretending they come from another device's address. Trusted devices stay listed, and devices seen within the last hour come back with their next announcement; untrusted ones may drop off the list for a moment. A device that's new to this computer may not appear until the flood stops: add it by address, which isn't limited. |
 | `transfer: offer … declined: the sender didn't finish the verification within 15s` / `… its verification nonce is malformed` | The receiver's log | A request ended before it was shown, because the sender's half of the verification code didn't arrive in time or wasn't valid. Now and then this is a dropped connection; the sender sees "Couldn't set up the verification code" or, with an older version, "The other device didn't finish the verification.". Many of them from a device you don't know mean something on the network is probing ChimeraLink. |
 | `transfer: … no decision from … within 3m30s of showing the verification code; taking the offer back` | The sender's log | The other device showed the request (both screens had its code) but never answered, not even when its 3 minutes to decide were up, so the send ended with "No response from …" and the request was taken back. An honest ChimeraLink always answers in time; if this keeps happening with one device, compare its fingerprint ([above](#the-verification-codes-dont-match)). |
@@ -354,10 +360,10 @@ Dismiss hides a warning in that window; a new or different warning shows again.
   any other device ChimeraLink saves them as plain files, so nothing someone else sends
   you can be started by accident. If you trust the file, make it executable:
   `chmod +x <file>`. To keep the bit for your own computers, trust them.
-- **On the Mac, received apps and scripts are checked by Gatekeeper**, as described under
+- **On a Mac, received apps and scripts are checked by Gatekeeper**, as described under
   [Mac problems](#mac-problems).
 
-## The background service on the Linux laptop
+## The background service on Linux
 
 `chimeralink install` sets up `~/.config/systemd/user/chimeralink.service`, which runs
 `chimeralink serve --headless` as your user. With *linger* on, systemd starts it at boot and keeps
@@ -408,19 +414,20 @@ chimeralink install                       # moves chimeralink.socket to 47485 an
 `chimeralink status` then shows `Ports:       peer 47474, UI 47485`. To go back to 47475, delete
 that line and run the same three commands.
 
-### Opening the ChimeraLink window from the Mac
+### Opening the ChimeraLink window from another computer
 
-The window is only served on the laptop's `127.0.0.1`, but an SSH tunnel can bring it to the
-Mac. ChimeraLink only accepts the window on the port it actually uses, and the Mac's own ChimeraLink
-already has 47475, so first give the laptop's ChimeraLink its own window port, 47485 (see
-[Changing the window port](#changing-the-window-port)). Then on the Mac:
+The window is only served on the Linux computer's own `127.0.0.1`, but an SSH tunnel can
+bring it to another computer, such as a Mac. ChimeraLink only accepts the window on the port
+it actually uses, and the other computer's own ChimeraLink already has 47475 there, so first
+give the Linux computer's ChimeraLink its own window port, 47485 (see
+[Changing the window port](#changing-the-window-port)). Then, on the other computer:
 
 ```sh
-ssh -N -L 47485:127.0.0.1:47485 you@linux-laptop.local
+ssh -N -L 47485:127.0.0.1:47485 you@linux-pc.local
 ```
 
-Get the access token with `ssh you@linux-laptop.local cat .config/chimeralink/ui-token`, and open
-`http://127.0.0.1:47485/#token=<that token>` in a browser on the Mac.
+Get the access token with `ssh you@linux-pc.local cat .config/chimeralink/ui-token`, and open
+`http://127.0.0.1:47485/#token=<that token>` in a browser on that computer.
 
 ### Requests while nobody is logged in
 
@@ -440,7 +447,7 @@ shows up as `Text from MacBook Pro (23 characters)`: the text itself is never wr
 log (so passwords you send yourself don't end up in the journal), and it isn't copied to a
 clipboard while nobody is logged in. Read it under *Activity* in the ChimeraLink window.
 
-## The desktop companion on the Linux laptop
+## The desktop companion on Linux
 
 When you log in, `chimeralink --background` starts from `~/.config/autostart/chimeralink.desktop` and
 connects to the background service. It shows the tray icon and notifications, copies received
@@ -520,15 +527,15 @@ good, run `chimeralink uninstall` (settings and received files are kept). (`syst
 stop chimeralink` alone stops only the program; the next connection to its window port starts
 it again.)
 
-## The laptop sleeps or drops off the network
+## A Linux computer sleeps or drops off the network
 
-A sleeping laptop is invisible. ChimeraLink keeps it awake while a transfer runs, but it can't
-stop the lid switch or the login screen from suspending it.
+A sleeping computer is invisible to the others. ChimeraLink keeps it awake while a transfer
+runs, but it can't stop a laptop's lid switch or the login screen from suspending it.
 
-- **Keep it on AC.** On battery, Ubuntu suspends an idle or closed laptop to save power;
-  the settings below are for when it's plugged in.
-- **Closing the lid** suspends the laptop by default, even on the charger. To make it ignore
-  the lid while on the charger, add a logind drop-in and reboot:
+- **Keep a laptop plugged in.** On battery, Ubuntu suspends an idle or closed laptop to save
+  power; the settings below are for when it's plugged in.
+- **Closing the lid** suspends a laptop by default, even on the charger. To make it ignore
+  the lid while it's on the charger, add a logind drop-in and reboot:
   ```sh
   sudo mkdir -p /etc/systemd/logind.conf.d
   printf '[Login]\nHandleLidSwitchExternalPower=ignore\nHandleLidSwitchDocked=ignore\n' |
@@ -541,7 +548,7 @@ stop the lid switch or the login screen from suspending it.
   (undo with `unmask`).
 - **Did it sleep?** `journalctl -b | grep -iE 'suspend|lid'` shows suspend and lid events since
   boot.
-- **No Wi-Fi with nobody logged in.** The laptop connects at boot only if the Wi-Fi
+- **No Wi-Fi with nobody logged in.** The computer connects at boot only if the Wi-Fi
   connection and its password are available to all users. In *Settings → Wi-Fi →* the gear
   next to your network → *Details*, make sure *Connect automatically* and *Make available to
   other users* are on (re-enter the password if asked). To check:
@@ -572,8 +579,8 @@ it.
 refuses to run as root. Also install from your own login (desktop or SSH), not from a
 `sudo -u` or `su` shell, so the service can be set up in your user session.
 
-**The browser blocks the download from the Mac.** The *Get ChimeraLink* page is plain HTTP on
-your own network; choose *Keep* / *Allow download*, or copy the file with `scp` instead.
+**The browser blocks the download from another computer.** The *Get ChimeraLink* page is plain
+HTTP on your own network; choose *Keep* / *Allow download*, or copy the file with `scp` instead.
 
 **`install-linux.sh` says the build "may not support --no-service".** The `chimeralink-linux-*`
 file is older than the script. Use the files from the same `dist/` folder.
@@ -588,7 +595,8 @@ Privacy & Security*, scroll down and click **Open Anyway** next to the ChimeraLi
 **`install-macos.sh` says "… came to this Mac through ChimeraLink from another device, so
 this script won't install it".** The `ChimeraLink.app` it found (or the one you named with
 `--app`) was received through ChimeraLink, or copied from one that was, and anyone who can
-send files to this Mac could have sent it. Install from the `ChimeraLink-macOS.zip` you
+send files to this Mac could have sent it. Install from a `ChimeraLink-macOS.zip` that you
+downloaded from the [Releases page](https://github.com/wo1fs-1fx/chimeraLink/releases) or
 copied here yourself from the Mac that built it (next to the script, or with `--app`), or
 build ChimeraLink. Zipping the received app doesn't help: a zip made from it with
 Finder's *Compress* or `ditto` keeps ChimeraLink's marks, and the script refuses it with
@@ -648,8 +656,10 @@ Not Disturb) in Control Center. Requests always show in the ChimeraLink window t
 when there are many. Quit some menu bar apps, or open ChimeraLink again from Applications or
 Spotlight to bring up its window.
 
-**`chimeralink: command not found`.** Run `./dist/install-macos.sh --cli` and make sure
-`~/.local/bin` is in your PATH (the installer prints the line to add to `~/.zprofile`).
+**`chimeralink: command not found`.** Run `install-macos.sh` with `--cli`
+(`bash ~/Downloads/install-macos.sh --cli` for a release, `./dist/install-macos.sh --cli`
+after a build) and make sure `~/.local/bin` is in your PATH (the installer prints the line to
+add to `~/.zprofile`).
 
 **macOS asks before opening an app or script you received.** That's intended: like AirDrop,
 ChimeraLink marks received files as downloaded, so Gatekeeper checks apps and scripts from other
@@ -669,36 +679,39 @@ ChimeraLink (or use the notification's buttons) to accept or decline them.
 
 - **Wi-Fi is almost always the limit.** Gigabit Ethernet tops out around 110 MB/s; Wi-Fi is
   usually well below that and varies a lot with distance and walls. Use the 5 GHz or 6 GHz
-  network, or plug the laptop into Ethernet. If *both* computers use Wi-Fi, every byte crosses
-  the air twice; wiring one of them helps a lot.
+  network, or connect a computer by Ethernet. If *both* computers use Wi-Fi, every byte
+  crosses the air twice; wiring one of them helps a lot.
 - **Check the link speed.** Mac: hold Option and click the Wi-Fi icon (*Tx Rate*). Ubuntu:
   `nmcli device wifi list` (the `*` row shows the rate) or `iw dev`.
 - **Many small files** are slower than one big file. For thousands of tiny files, pack them
   first (`tar czf`, or *Compress* in Finder/Files).
 - **VPNs** that route local traffic through the tunnel make transfers slow (or impossible).
-- **A closed laptop lid** on battery suspends the laptop mid-transfer; see
-  [above](#the-laptop-sleeps-or-drops-off-the-network).
+- **Closing a laptop's lid** on battery suspends it, even mid-transfer; for a Linux laptop,
+  see [above](#a-linux-computer-sleeps-or-drops-off-the-network).
 
 ## "Get ChimeraLink on another device" doesn't load
 
 - Type the address exactly as ChimeraLink shows it, including `http://` (not `https://`) and
-  `:47476`. If ChimeraLink shows several addresses, try each one: the Mac might be on Wi-Fi and
-  Ethernet at the same time.
+  `:47476`. If ChimeraLink shows several addresses, try each one: the sharing computer might be
+  on Wi-Fi and Ethernet at the same time.
 - Check that sharing is still on: it turns itself off after 30 minutes.
 - A build is missing from the page: ChimeraLink couldn't read it when sharing was turned
   on, and the log says `download page: leaving out <name>: <reason>`.
 - Both computers must be on the same network ([step 1](#1-same-network-same-subnet)).
-- On the Mac: the [Local Network permission](#4-mac-local-network-permission) and, if the
-  macOS firewall is on, allow ChimeraLink to accept incoming connections
-  ([Mac firewall](#5-mac-firewall)).
+- On a Mac that shares: the [Local Network permission](#4-mac-local-network-permission) and,
+  if the macOS firewall is on, allow ChimeraLink to accept incoming connections
+  ([Mac firewall](#5-mac-firewall)). On a Linux computer that shares, with a firewall on:
+  allow `47476/tcp` ([Ubuntu firewall](#6-ubuntu-firewall)).
 - Firefox or Chrome warns that the download isn't secure: choose *Keep* / *Allow download*.
 - To check a download, compare its SHA-256 with the one the share dialog shows on the
   computer that shares it (the page shows it too, but over the same plain HTTP as the
   file). In the folder you saved it to, run `sha256sum chimeralink-linux-x64` on Linux,
   `shasum -a 256 <file>` on a Mac, or `certutil -hashfile <file> SHA256` on Windows. A
   different value means the file is damaged or was changed on the way: don't run it.
-- Still stuck? Copy `chimeralink-linux-x64` from the Mac's `dist/` folder with `scp` or a USB
-  stick.
+- Still stuck? Get `chimeralink-linux-x64` another way: from the
+  [Releases page](https://github.com/wo1fs-1fx/chimeraLink/releases), or with `scp` or a USB
+  stick from a computer that has it, such as the `dist/` folder after a build (see
+  [Get the program](../README.md#get-the-program)).
 
 ## Building problems
 
@@ -723,8 +736,8 @@ than ChimeraLink. Remove the site's data: in Chrome, *Settings → Privacy and s
 settings → View permissions and data stored across sites*, search `127.0.0.1` and delete
 `127.0.0.1:47475` (or the window port shown by `chimeralink status`); in Firefox, *Settings →
 Privacy & Security → Cookies and Site Data → Manage Data…* and remove `127.0.0.1`. Then open
-ChimeraLink again. On the laptop, systemd's `chimeralink.socket` keeps the port ChimeraLink's while the
-service restarts, so this can only happen while ChimeraLink is fully stopped.
+ChimeraLink again. On Linux this can only happen while ChimeraLink is fully stopped: systemd's
+`chimeralink.socket` keeps the port ChimeraLink's while the service restarts.
 
 ## Logs and diagnostics
 
@@ -758,9 +771,9 @@ tail -f ~/.config/chimeralink/chimeralink.log                            # Linux
 tail -f ~/Library/Application\ Support/ChimeraLink/chimeralink.log      # Mac
 ```
 
-**More detail.** On the laptop, stop the service and run the core in the terminal:
+**More detail.** On Linux, stop the service and run the core in the terminal:
 `chimeralink quit`, then `chimeralink serve --headless --verbose`; press Ctrl+C when
-done and `systemctl --user start chimeralink`. On the Mac, quit ChimeraLink and run
+done and `systemctl --user start chimeralink`. On a Mac, quit ChimeraLink and run
 `/Applications/ChimeraLink.app/Contents/MacOS/chimeralink-core serve --verbose`.
 
 **Diagnostics panel.** *Settings → Diagnostics* in the ChimeraLink window lists the network
@@ -776,8 +789,8 @@ see [SECURITY.md](../SECURITY.md).
 
 ## Starting fresh
 
-Stop ChimeraLink first: on the laptop `chimeralink quit` and *Quit ChimeraLink* in the
-tray; on the Mac, quit it from the menu bar. Then, in the settings folder (see
+Stop ChimeraLink first: on Linux, `chimeralink quit` and *Quit ChimeraLink* in the
+tray; on a Mac, quit it from the menu bar. Then, in the settings folder (see
 [Logs](#logs-and-diagnostics) for where it is):
 
 - **Reset settings only:** delete `config.json`. That resets your settings, including the
@@ -788,8 +801,8 @@ tray; on the Mac, quit it from the menu bar. Then, in the settings folder (see
   next start: a new device ID and fingerprint. Other computers see it as a new device and
   must trust it again; remove the old entry from their trusted devices.
 
-Received files are never deleted by either step. Start ChimeraLink again afterwards (on the
-laptop: `systemctl --user start chimeralink`).
+Received files are never deleted by either step. Start ChimeraLink again afterwards (on
+Linux: `systemctl --user start chimeralink`).
 
 ## Windows (untested)
 
