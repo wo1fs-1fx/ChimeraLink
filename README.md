@@ -1,7 +1,7 @@
 # chimeraLink
 
 <p align="center">
-  <img src="assets/icons/png/chimeralink-256.png" width="128" alt="ChimeraLink icon">
+  <img src="docs/images/icon.png" width="160" alt="ChimeraLink icon">
 </p>
 
 <p align="center"><strong>AirDrop-style sharing between Macs and Linux computers, over your own network.</strong></p>

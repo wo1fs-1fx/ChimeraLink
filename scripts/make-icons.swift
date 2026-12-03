@@ -11,10 +11,10 @@
 // triangles moved one block apart and the link node, 2 × 2 blocks of ice, lit between their
 // tips (`ledMark` below, 18 × 14 blocks; the web UI draws the same blocks). The app icon puts
 // it on a dark panel: Chimera's rounded square on the Apple icon grid (824/1024, corner
-// radius 185.4) with a vertical gradient and a thin light rim, and a 22 × 18 grid of dots in
-// it. Unlit dots are small and faint; lit dots are bigger and lit from the top-left to the
-// bottom-right (mixed in linear light); the node glows. The colours were measured from
-// Chimera Voice's icon.
+// radius 185.4) with a vertical gradient and a thin light rim, and dots on a grid that fills
+// it up to an even gap from its rounded edge, like an inner stroke. Unlit dots are small and
+// faint; lit dots are bigger and lit from the top-left to the bottom-right (mixed in linear
+// light); the node glows. The colours were measured from Chimera Voice's icon.
 //
 // Each size is drawn for itself. From 128 px the dots are round, on a whole-pixel pitch so
 // that every dot looks the same. Below that they are whole pixels: the mark in 2 × 2 blocks
@@ -433,7 +433,8 @@ let ledMark10 = BlockMark([
 
 // MARK: - Drawing
 
-/// The panel's grid of dots, in dots: 2 around the mark on each side.
+/// The panel the mark sits in, in dots: 2 around the mark on each side. Its pitch sets the
+/// grid; the unlit dots carry on from it to the tile's edge (see inField).
 let panelCols = ledMark.width + 4
 let panelRows = ledMark.height + 4
 
@@ -442,10 +443,23 @@ enum Look {
     /// The LED panel with round dots, `pitch` whole pixels apart.
     case dots(pitch: Int)
     /// The panel in whole pixels: the mark in `scale` × `scale` blocks and the unlit dots as
-    /// single pixels between them, `scale` pixels apart.
+    /// single pixels, `scale` pixels apart, between them and on to the tile's edge.
     case pixelPanel(scale: Int)
     /// Only the mark (or a smaller one), in solid `scale` × `scale` blocks.
     case blocks(BlockMark, scale: Int)
+}
+
+/// The unlit dots fill the tile up to this gap from its edge (a fraction of the tile's width),
+/// all round and round the corners too, like an inner stroke.
+let ledEdgeGap = 0.059
+
+/// Whether the dot whose square (`cell` pixels wide) is centred at `p` belongs to the tile
+/// `rect` (corner radius `radius`): its square lies inside the rounded square that is
+/// concentric with the tile, `ledEdgeGap` in from its edge (a pixel of slack, so that rounding
+/// doesn't drop a whole row).
+func inField(_ p: CGPoint, cell: Double, tile rect: CGRect, radius: Double) -> Bool {
+    let gap = Double(rect.width) * ledEdgeGap
+    return fits(p, 0, in: rect.insetBy(dx: gap, dy: gap), radius: max(0, radius - gap), margin: cell / 2 - 1)
 }
 
 /// Whether a dot of diameter `d` at `p` lies inside the rounded square `rect` (corner radius
@@ -487,11 +501,13 @@ func drawMark(_ ctx: CGContext, _ rect: CGRect, radius: Double, _ look: Look) {
         let oy = (Double(rect.midY) - Double(panelRows) * p / 2).rounded()
         func centre(_ c: Int, _ r: Int) -> CGPoint { CGPoint(x: ox + (Double(c) + 0.5) * p, y: oy + (Double(r) + 0.5) * p) }
         func dot(_ c: CGPoint, _ d: Double) -> CGRect { CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d) }
+        // The unlit dots: the panel's grid carried on to the tile's edge (see inField).
         ctx.setFillColor(ledUnlit.cg())
-        for r in 0..<panelRows {
-            for c in 0..<panelCols where !ledMark.has(c - 2, r - 2) {
+        let reach = Int((Double(rect.width) / 2 / p).rounded(.up))
+        for r in (panelRows / 2 - reach)..<(panelRows / 2 + reach) {
+            for c in (panelCols / 2 - reach)..<(panelCols / 2 + reach) where !ledMark.has(c - 2, r - 2) {
                 let at = centre(c, r)
-                if fits(at, ledUnlitDot * p, in: rect, radius: radius, margin: 1) { ctx.fillEllipse(in: dot(at, ledUnlitDot * p)) }
+                if inField(at, cell: p, tile: rect, radius: radius) { ctx.fillEllipse(in: dot(at, ledUnlitDot * p)) }
             }
         }
         for b in ledMark.blocks where !b.node {
@@ -512,11 +528,13 @@ func drawMark(_ ctx: CGContext, _ rect: CGRect, radius: Double, _ look: Look) {
         let ox = Int((Double(rect.midX) - Double(panelCols * scale) / 2).rounded())
         let oy = Int((Double(rect.midY) - Double(panelRows * scale) / 2).rounded())
         ctx.setFillColor(ledUnlit.cg())
-        for r in 0..<panelRows {
-            for c in 0..<panelCols where !ledMark.has(c - 2, r - 2) {
+        let reach = Int((Double(rect.width) / 2 / Double(scale)).rounded(.up))
+        for r in (panelRows / 2 - reach)..<(panelRows / 2 + reach) {
+            for c in (panelCols / 2 - reach)..<(panelCols / 2 + reach) where !ledMark.has(c - 2, r - 2) {
                 // A single pixel in the middle of the dot's square (its top-left for even scales).
                 let x = ox + c * scale + (scale - 1) / 2, y = oy + r * scale + (scale - 1) / 2
-                if fits(CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5), 1, in: rect, radius: radius, margin: 1) {
+                let square = CGPoint(x: Double(ox + c * scale) + Double(scale) / 2, y: Double(oy + r * scale) + Double(scale) / 2)
+                if inField(square, cell: Double(scale), tile: rect, radius: radius) {
                     ctx.fill(CGRect(x: x, y: y, width: 1, height: 1))
                 }
             }
