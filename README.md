@@ -1,4 +1,4 @@
-# ChimeraLink
+# chimeraLink
 
 <p align="center">
   <img src="assets/icons/png/chimeralink-256.png" width="128" alt="ChimeraLink icon">
