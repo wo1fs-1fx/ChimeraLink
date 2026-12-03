@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1d2024">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="ChimeraLink sends files, folders and text between your computers on the same network.">
+<title>ChimeraLink</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<script src="shell.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<!-- The mark's paints and shapes (the Chimera mark plus the ice link node), and the
+     Chimera UI icons this page uses (copied from the icon pack's sprite, ids chi-*).
+     Kept rendered-but-invisible (not display:none) so the gradients work. -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g-metal" gradientUnits="userSpaceOnUse" x1="180" y1="150" x2="760" y2="760">
+      <stop offset="0" stop-color="#f6f7f8"/>
+      <stop offset=".45" stop-color="#c9cdd1"/>
+      <stop offset=".72" stop-color="#a6abb0"/>
+      <stop offset="1" stop-color="#868b90"/>
+    </linearGradient>
+    <linearGradient id="g-dim" gradientUnits="userSpaceOnUse" x1="180" y1="150" x2="760" y2="760">
+      <stop offset="0" stop-color="#6b7177"/>
+      <stop offset="1" stop-color="#3c4146"/>
+    </linearGradient>
+    <linearGradient id="g-ice" gradientUnits="userSpaceOnUse" x1="463.5" y1="504.5" x2="535.5" y2="576.5">
+      <stop offset="0" stop-color="#d8f2fb"/>
+      <stop offset=".55" stop-color="#93d4ee"/>
+      <stop offset="1" stop-color="#5d9fbb"/>
+    </linearGradient>
+    <filter id="f-lift" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+    <g id="tri-top"><polygon points="387.5,212.5 611.5,212.5 499.5,406.5"/></g>
+    <g id="tri-left"><polygon points="172.5,444.5 172.5,668.5 366.5,556.5"/></g>
+    <g id="tri-right"><polygon points="826.5,444.5 826.5,668.5 632.5,556.5"/></g>
+    <!-- The whole mark, still: three metal triangles and the link node between them. -->
+    <symbol id="mark" viewBox="90 130 820 620">
+      <g fill="url(#g-metal)" stroke="url(#g-metal)" stroke-width="133" stroke-linejoin="round"><use href="#tri-top"/><use href="#tri-left"/><use href="#tri-right"/></g>
+      <circle cx="499.5" cy="540.5" r="36" fill="url(#g-ice)"/>
+    </symbol>
+  </defs>
+  <!-- Chimera UI icons (ui-icons/sprite/chimera-ui.svg): 8-bit chi-* for content and status, chi-hd-* for plain controls. -->
+  <symbol id="chi-laptop" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M2 12h12v2h-12zM3 2h10v9h-10zM5 4v5h6v-5z"/></g></symbol>
+  <symbol id="chi-computer" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M1 2h14v9h-6v2h3v2h-8v-2h3v-2h-6zM3 4v5h10v-5z"/></g></symbol>
+  <symbol id="chi-server" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M1 2h14v6h-14zM1 9h14v6h-14zM3 4v2h2v-2zM3 11v2h2v-2zM7 4v2h6v-2zM7 11v2h6v-2z"/></g></symbol>
+  <symbol id="chi-terminal" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M1 3h1v-1h12v1h1v10h-1v1h-12v-1h-1zM3 5v1h1v1h1v1h-1v1h-1v1h2v-1h1v-1h1v-1h-1v-1h-1v-1zM8 9v1h4v-1z"/></g></symbol>
+  <symbol id="chi-file" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M2 1h8v5h4v9h-12zM11 2h1v1h1v1h1v1h-3z"/></g></symbol>
+  <symbol id="chi-folder" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M1 3h1v-1h5v1h1v1h7v9h-1v1h-12v-1h-1z"/></g></symbol>
+  <symbol id="chi-file-text" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M2 1h8v5h4v9h-12zM4 8v1h8v-1zM4 10v1h8v-1zM4 12v1h5v-1zM11 2h1v1h1v1h1v1h-3z"/></g></symbol>
+  <symbol id="chi-link" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M1 5h1v-1h5v2h-4v4h4v2h-5v-1h-1zM5 7h6v2h-6zM9 4h5v1h1v6h-1v1h-5v-2h4v-4h-4z"/></g></symbol>
+  <symbol id="chi-info" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path style="fill:var(--chi-accent,#93D4EE)" d="M1 5h1v-1h1v-1h1v-1h1v-1h6v1h1v1h1v1h1v1h1v6h-1v1h-1v1h-1v1h-1v1h-6v-1h-1v-1h-1v-1h-1v-1h-1zM7 3v2h2v-2zM7 6v6h2v-6z"/></g></symbol>
+  <symbol id="chi-warning" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path style="fill:var(--chi-warn,#F4C77B)" d="M1 13h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h2v2h1v2h1v2h1v2h1v2h1v2h1v2h-14zM7 5v5h2v-5zM7 11v2h2v-2z"/></g></symbol>
+  <symbol id="chi-error" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path style="fill:var(--chi-err,#F49A9A)" d="M1 5h1v-1h1v-1h1v-1h1v-1h6v1h1v1h1v1h1v1h1v6h-1v1h-1v1h-1v1h-1v1h-6v-1h-1v-1h-1v-1h-1v-1h-1zM5 5v2h1v2h-1v2h2v-1h2v1h2v-2h-1v-2h1v-2h-2v1h-2v-1z"/></g></symbol>
+  <symbol id="chi-success" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path style="fill:var(--chi-ok,#8FE0B0)" d="M1 5h1v-1h1v-1h1v-1h1v-1h6v1h1v1h1v1h1v1h1v6h-1v1h-1v1h-1v1h-1v1h-6v-1h-1v-1h-1v-1h-1v-1h-1zM4 7v2h1v1h1v1h2v-1h1v-1h1v-1h1v-1h1v-2h-2v1h-1v1h-1v1h-2v-1z"/></g></symbol>
+  <symbol id="chi-hd-close" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M4 4l8 8M12 4l-8 8"/></g></symbol>
+  <symbol id="chi-hd-refresh" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M12.76 10.22A5.25 5.25 0 1 1 11.71 4.29M11.71 1.29L11.71 4.29L8.71 4.29"/></g></symbol>
+  <symbol id="chi-hd-copy" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><rect x="5.75" y="5.75" width="8" height="8" rx="1.75"/><path d="M10.25 5.75V4A1.25 1.25 0 0 0 9 2.75H4A1.25 1.25 0 0 0 2.75 4v5A1.25 1.25 0 0 0 4 10.25h1.75"/></g></symbol>
+  <symbol id="chi-hd-edit" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M2.75 13.25L3.49 10.32L10.14 3.67A1.55 1.55 0 0 1 12.33 5.86L5.68 12.51ZM3.49 10.32L5.68 12.51"/></g></symbol>
+  <symbol id="chi-hd-plus" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M8 3.25v9.5M3.25 8h9.5"/></g></symbol>
+  <symbol id="chi-hd-external-link" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M7 3.5H4.25a1.5 1.5 0 0 0-1.5 1.5v6.75a1.5 1.5 0 0 0 1.5 1.5H11a1.5 1.5 0 0 0 1.5-1.5V9M9.75 2.75h3.5v3.5M13.25 2.75L7.75 8.25"/></g></symbol>
+  <symbol id="chi-hd-check" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M3 8.6l3.2 3.2L13 5"/></g></symbol>
+  <symbol id="chi-hd-download" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M8 2.75v7.5M4.75 7.25L8 10.5l3.25-3.25M2.75 11v1.25a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1V11"/></g></symbol>
+  <symbol id="chi-hd-upload" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M8 10.5V2.75M4.75 6L8 2.75 11.25 6M2.75 11v1.25a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1V11"/></g></symbol>
+  <symbol id="chi-hd-chevron-right" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="M6.25 4l4 4-4 4"/></g></symbol>
+</svg>
+
+<div id="app" class="app">
+  <header id="topbar" class="bar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="90 130 820 620" aria-hidden="true" focusable="false"><use href="#mark"/></svg>
+      <span class="brand-name">Chimera<span class="brand-link">Link</span></span>
+      <span id="brand-ver" class="brand-ver"></span>
+      <span id="demo-badge" class="chip chip-demo" hidden>Demo</span>
+    </div>
+
+    <nav id="modes" class="modes" aria-label="Sections">
+      <button id="mode-devices" class="mode" type="button" data-view="devices" aria-controls="view-devices" aria-current="page">Devices</button>
+      <button id="mode-activity" class="mode" type="button" data-view="activity" aria-controls="view-activity">Activity<span id="activity-count" class="mode-count" hidden></span></button>
+      <button id="mode-settings" class="mode" type="button" data-view="settings" aria-controls="view-settings">Settings</button>
+    </nav>
+
+    <div id="bar-status" class="bar-status">
+      <span id="bar-led" class="chi-led" data-state="loading" aria-hidden="true"></span>
+      <span id="bar-status-text">Connecting…</span>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+
+    <!-- ============ Devices ============ -->
+    <section id="view-devices" class="view" aria-labelledby="mode-devices">
+      <div id="banner-warnings" class="warnings"></div>
+
+      <div id="deck" class="deck">
+        <div class="deck-switch">
+          <!-- Receiving on/off. It turns receiving off, or back on to the mode it had before. -->
+          <button id="mark-switch" class="mark-switch" type="button" data-state="connecting" aria-pressed="true" aria-label="Receiving">
+            <span class="well"></span>
+            <svg viewBox="40 80 920 720" aria-hidden="true" focusable="false">
+              <g filter="url(#f-lift)">
+                <g class="tri tri-top"><g class="dim"><use href="#tri-top"/></g><g class="lit"><use href="#tri-top"/></g></g>
+                <g class="tri tri-left"><g class="dim"><use href="#tri-left"/></g><g class="lit"><use href="#tri-left"/></g></g>
+                <g class="tri tri-right"><g class="dim"><use href="#tri-right"/></g><g class="lit"><use href="#tri-right"/></g></g>
+                <circle class="node-off" cx="499.5" cy="540.5" r="36"/>
+                <circle class="node-on" cx="499.5" cy="540.5" r="36"/>
+              </g>
+            </svg>
+            <span class="ring"></span>
+          </button>
+        </div>
+
+        <div class="deck-main">
+          <h1 id="state-word" class="state-word">Connecting…</h1>
+          <p id="state-line" class="state-line">Starting ChimeraLink.</p>
+          <p id="deck-self" class="deck-self"></p>
+          <div class="deck-controls">
+            <div id="receive-mode" class="seg" role="radiogroup" aria-label="Who can send to this device">
+              <button type="button" role="radio" data-mode="everyone" aria-checked="true">Everyone</button>
+              <button type="button" role="radio" data-mode="trusted" aria-checked="false" tabindex="-1">Trusted only</button>
+              <button type="button" role="radio" data-mode="off" aria-checked="false" tabindex="-1">Off</button>
+            </div>
+          </div>
+          <div class="deck-actions">
+            <button id="choose-files" class="btn" type="button"><svg class="chi" aria-hidden="true"><use href="#chi-file"/></svg><span>Choose files…</span></button>
+            <button id="choose-folder" class="btn" type="button"><svg class="chi" aria-hidden="true"><use href="#chi-folder"/></svg><span>Choose folder…</span></button>
+          </div>
+        </div>
+
+        <section class="deck-well" aria-labelledby="self-title">
+          <h2 id="self-title" class="small-head">This device</h2>
+          <div class="self-name">
+            <span id="self-avatar-mini" class="dev-glyph" aria-hidden="true"></span>
+            <button id="device-name" class="device-name" type="button" title="Rename this device" aria-label="Rename this device">
+              <span id="device-name-text" class="device-name-text" dir="auto">This device</span>
+              <svg class="chi edit-icon" aria-hidden="true"><use href="#chi-hd-edit"/></svg>
+            </button>
+            <input id="device-name-input" class="field device-name-input" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Device name" hidden>
+          </div>
+          <p id="self-meta" class="self-meta"></p>
+          <div class="self-dir">
+            <p class="self-dir-text"><span class="self-dir-label">Saves to</span> <span id="self-dir" class="mono" dir="auto">—</span></p>
+            <button id="self-open-dir" class="btn small" type="button">Open folder</button>
+          </div>
+          <p id="self-addr" class="self-addr mono"></p>
+        </section>
+      </div>
+
+      <div id="staged-bar" class="staged-bar" hidden>
+        <div class="staged-text">
+          <p class="staged-summary"><span id="staged-summary"></span> <span id="staged-hint" class="staged-hint"></span></p>
+          <ul id="staged-chips" class="chips" aria-label="Items ready to send"></ul>
+        </div>
+        <button id="staged-clear" class="btn quiet small" type="button" aria-label="Clear items ready to send" title="Clear">
+          <svg class="chi" aria-hidden="true"><use href="#chi-hd-close"/></svg><span>Clear</span>
+        </button>
+      </div>
+
+      <section id="nearby" class="nearby" aria-labelledby="nearby-title">
+        <div class="section-head">
+          <h2 id="nearby-title" class="section-title">Nearby</h2>
+          <span id="nearby-note" class="section-note"></span>
+          <span class="grow"></span>
+          <button id="refresh-btn" class="btn quiet small icon" type="button" aria-label="Search again" title="Search again">
+            <svg class="chi" aria-hidden="true"><use href="#chi-hd-refresh"/></svg>
+          </button>
+          <button id="add-addr-btn" class="btn quiet small" type="button" aria-expanded="false" aria-controls="add-addr-form">
+            <svg class="chi" aria-hidden="true"><use href="#chi-hd-plus"/></svg><span>Add by address</span>
+          </button>
+        </div>
+
+        <form id="add-addr-form" class="add-addr" novalidate hidden>
+          <label class="sr-only" for="add-addr-input">IP address of the other device</label>
+          <input id="add-addr-input" class="field" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="IP address, e.g. 203.0.113.40 or 203.0.113.40:47474">
+          <button class="btn" type="submit">Add</button>
+          <button id="add-addr-cancel" class="btn quiet" type="button">Cancel</button>
+          <p id="add-addr-error" class="form-error" role="alert" hidden></p>
+        </form>
+
+        <div id="stage" class="stage" data-mode="loading">
+          <div id="peer-grid" class="rack" role="list" aria-label="Nearby devices"></div>
+          <div id="stage-empty" class="empty">
+            <p class="empty-line"><span id="stage-led" class="chi-led" data-state="loading" aria-hidden="true"></span><span id="stage-caption">Connecting to ChimeraLink…</span></p>
+            <button id="stage-setup-btn" class="btn primary" type="button" hidden>Finish setup</button>
+            <div id="empty-help" class="empty-help" hidden>
+              <h3 class="small-head">Don’t see your other computer?</h3>
+              <p>ChimeraLink finds other computers running ChimeraLink on your network. If one doesn’t appear within a few seconds, check that:</p>
+              <ul class="checklist">
+                <li><span class="bullet" aria-hidden="true"></span><span>Both devices are on the same Wi‑Fi or wired network.</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>ChimeraLink is open (or its background service is running) on the other device.</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>On a Mac, ChimeraLink is allowed to use the local network (System Settings → Privacy &amp; Security → Local Network).</span></li>
+                <li><span class="bullet" aria-hidden="true"></span><span>On Linux, if a firewall is on, it allows port 47474 (TCP and UDP), for example <code class="nowrap">sudo ufw allow 47474</code>.</span></li>
+                <li id="help-windows" hidden><span class="bullet" aria-hidden="true"></span><span>On Windows, ChimeraLink is allowed through the firewall on <strong>Private</strong> networks.</span></li>
+              </ul>
+              <div class="btns">
+                <button id="empty-refresh" class="btn" type="button"><svg class="chi" aria-hidden="true"><use href="#chi-hd-refresh"/></svg><span>Search again</span></button>
+                <form id="add-ip-form" class="inline-form" novalidate>
+                  <label class="sr-only" for="add-ip-input">IP address of the other device</label>
+                  <input id="add-ip-input" class="field" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Add by IP address, e.g. 203.0.113.40">
+                  <button class="btn" type="submit">Add</button>
+                </form>
+              </div>
+              <p id="add-ip-error" class="form-error" role="alert" hidden></p>
+              <button id="empty-share" class="link" type="button"><svg class="chi" aria-hidden="true"><use href="#chi-hd-download"/></svg><span>Get ChimeraLink on another device</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ Activity ============ -->
+    <section id="view-activity" class="view" aria-labelledby="activity-title" hidden>
+      <div>
+        <div class="section-head">
+          <h2 id="activity-title" class="section-title">Activity</h2>
+          <span id="activity-note" class="section-note"></span>
+          <span class="grow"></span>
+          <button id="activity-clear" class="btn quiet small" type="button" hidden>Clear</button>
+        </div>
+        <ol id="activity-list" class="ledger" hidden></ol>
+        <p id="activity-empty" class="empty activity-empty">Files and text you send or receive will appear here.</p>
+        <button id="activity-more" class="btn quiet small activity-more" type="button" hidden></button>
+      </div>
+    </section>
+
+    <!-- ============ Settings ============ -->
+    <section id="view-settings" class="view" aria-labelledby="settings-title" hidden>
+      <div>
+        <!-- The Settings mode button already says where this is (like Chimera): the heading is for screen readers. -->
+        <h2 id="settings-title" class="sr-only">Settings</h2>
+        <div class="settings">
+          <section class="panel" aria-labelledby="set-h-device">
+            <h3 id="set-h-device" class="panel-title">This device</h3>
+            <form id="set-name-form" class="row" novalidate>
+              <label class="row-label" for="set-name">Device name</label>
+              <div class="field-row">
+                <input id="set-name" class="field" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="set-name-hint">
+                <button id="set-name-save" class="btn" type="submit" disabled>Save</button>
+              </div>
+            </form>
+            <p id="set-name-hint" class="fine">Shown to other devices on your network.</p>
+          </section>
+
+          <section class="panel" aria-labelledby="set-h-receive">
+            <h3 id="set-h-receive" class="panel-title">Receiving</h3>
+            <fieldset id="set-receive" class="choice-list">
+              <legend class="row-label">Who can send to this device</legend>
+              <label class="choice"><input type="radio" name="set-receive" value="everyone"><span><strong>Everyone nearby</strong><small>You’re asked before anything is saved. Trusted devices can go straight through.</small></span><svg class="chi choice-check" aria-hidden="true"><use href="#chi-hd-check"/></svg></label>
+              <label class="choice"><input type="radio" name="set-receive" value="trusted"><span><strong>Trusted devices only</strong><small>Everyone else is turned away automatically.</small></span><svg class="chi choice-check" aria-hidden="true"><use href="#chi-hd-check"/></svg></label>
+              <label class="choice"><input type="radio" name="set-receive" value="off"><span><strong>Off</strong><small>Nobody can send to this device.</small></span><svg class="chi choice-check" aria-hidden="true"><use href="#chi-hd-check"/></svg></label>
+            </fieldset>
+
+            <div class="row stack">
+              <span class="row-label">Save received files to</span>
+              <div class="path-box"><svg class="chi" aria-hidden="true"><use href="#chi-folder"/></svg><span id="set-dir" class="path-text mono" dir="auto">—</span></div>
+              <div class="btn-row tight">
+                <button id="set-dir-change" class="btn" type="button">Change…</button>
+                <button id="set-dir-open" class="btn quiet" type="button">Open folder</button>
+              </div>
+              <form id="set-dir-form" class="inline-form" novalidate hidden>
+                <label class="sr-only" for="set-dir-input">Download folder path</label>
+                <input id="set-dir-input" class="field" type="text" autocomplete="off" spellcheck="false" placeholder="Full path of a folder">
+                <button class="btn" type="submit">Save</button>
+              </form>
+            </div>
+
+            <label class="row toggle"><span>Accept automatically from trusted devices</span><input type="checkbox" role="switch" data-setting="auto_accept_trusted"></label>
+            <label class="row toggle"><span>Copy received text to the clipboard</span><input type="checkbox" role="switch" data-setting="copy_text_to_clipboard"></label>
+            <label class="row toggle"><span>Show ChimeraLink when someone wants to send something</span><input type="checkbox" role="switch" data-setting="open_window_on_request"></label>
+            <label class="row toggle"><span>Show notifications</span><input type="checkbox" role="switch" data-setting="notifications"></label>
+          </section>
+
+          <section class="panel" aria-labelledby="set-h-general">
+            <h3 id="set-h-general" class="panel-title">General</h3>
+            <label class="row toggle"><span>Open ChimeraLink when I log in</span><input id="set-login" type="checkbox" role="switch"></label>
+            <p id="set-login-note" class="fine warn" hidden></p>
+          </section>
+
+          <section class="panel" aria-labelledby="set-h-trusted">
+            <h3 id="set-h-trusted" class="panel-title">Trusted devices</h3>
+            <p class="fine">Trusted devices are like your own: with automatic accept on, what they send arrives without asking.</p>
+            <ul id="set-trusted" class="item-list"></ul>
+            <p id="set-trusted-empty" class="empty-note">No trusted devices yet. Turn on “Always accept” when receiving, or choose Trust in a device’s menu.</p>
+          </section>
+
+          <section class="panel" aria-labelledby="set-h-manual">
+            <h3 id="set-h-manual" class="panel-title">Devices added by address</h3>
+            <p class="fine">Use this when a device isn’t found automatically, for example on another subnet.</p>
+            <ul id="set-manual" class="item-list"></ul>
+            <form id="set-manual-form" class="inline-form" novalidate>
+              <label class="sr-only" for="set-manual-input">IP address to add</label>
+              <input id="set-manual-input" class="field" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="203.0.113.40 or 203.0.113.40:47474">
+              <button class="btn" type="submit">Add</button>
+            </form>
+            <p id="set-manual-error" class="form-error" role="alert" hidden></p>
+          </section>
+
+          <section class="panel" aria-labelledby="set-h-integ">
+            <h3 id="set-h-integ" class="panel-title">Right-click menu</h3>
+            <p id="set-integ-desc" class="fine">Send files straight from your file manager’s right-click menu.</p>
+            <div class="btn-row">
+              <button id="set-integ-install" class="btn" type="button">Add to right-click menu</button>
+              <button id="set-integ-remove" class="btn quiet" type="button">Remove</button>
+            </div>
+            <ul id="set-integ-result" class="note-list" hidden></ul>
+          </section>
+
+          <section class="panel" aria-labelledby="set-h-share">
+            <h3 id="set-h-share" class="panel-title">Get ChimeraLink on another device</h3>
+            <p class="fine">Let another computer on this network download ChimeraLink from this one.</p>
+            <div class="btn-row">
+              <button id="set-share" class="btn" type="button"><svg class="chi" aria-hidden="true"><use href="#chi-hd-download"/></svg><span>Share installers…</span></button>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="set-h-diag">
+            <details id="set-diag" class="disclosure">
+              <summary><h3 id="set-h-diag" class="panel-title">Diagnostics</h3><svg class="chi disclosure-chevron" aria-hidden="true"><use href="#chi-hd-chevron-right"/></svg></summary>
+              <div id="diag-body" class="diag-body"><p class="fine">Loading…</p></div>
+              <div class="btn-row">
+                <button id="diag-refresh" class="btn quiet" type="button"><svg class="chi" aria-hidden="true"><use href="#chi-hd-refresh"/></svg><span>Refresh</span></button>
+                <button id="diag-copy" class="btn quiet" type="button"><svg class="chi" aria-hidden="true"><use href="#chi-hd-copy"/></svg><span>Copy details</span></button>
+                <button id="diag-firewall" class="btn" type="button" hidden><span>Repair firewall</span></button>
+              </div>
+              <p id="diag-firewall-note" class="fine" hidden>Windows will ask for permission to change the firewall rules for ChimeraLink.</p>
+            </details>
+          </section>
+
+          <section class="panel" aria-labelledby="set-h-about">
+            <h3 id="set-h-about" class="panel-title">About</h3>
+            <dl class="kv">
+              <dt>Version</dt><dd id="about-version">—</dd>
+              <dt>Device ID</dt><dd id="about-id" class="mono">—</dd>
+              <dt>Fingerprint</dt><dd id="about-fp" class="mono">—</dd>
+              <dt>Settings folder</dt><dd id="about-config" class="mono">—</dd>
+            </dl>
+            <p class="fine">When another computer trusts this one, check that its menu for this device shows the same fingerprint.</p>
+            <div class="btn-row">
+              <button id="set-quit" class="btn danger" type="button">Quit ChimeraLink</button>
+            </div>
+            <p id="set-service-note" class="fine" hidden>ChimeraLink runs as a background service on this computer, so it keeps receiving even when nobody is logged in. To stop it, run <code>chimeralink quit</code> in a terminal.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Full-window drop target feedback (pointer-events: none: the device rows below stay drop targets). -->
+<div id="drop-overlay" class="drop-overlay" aria-hidden="true" hidden>
+  <div class="drop-frame"></div>
+  <div class="drop-label">
+    <svg class="chi" aria-hidden="true"><use href="#chi-hd-upload"/></svg>
+    <span id="drop-label-text">Drop to choose a device</span>
+  </div>
+</div>
+
+<!-- Incoming request -->
+<dialog id="dlg-request" class="dialog" aria-labelledby="req-title" aria-describedby="req-desc">
+  <button id="req-later" class="btn quiet small icon dialog-x" type="button" aria-label="Decide later" title="Decide later">
+    <svg class="chi" aria-hidden="true"><use href="#chi-hd-close"/></svg>
+  </button>
+  <div class="sender">
+    <span id="req-avatar" class="dev-glyph dev-glyph-lg" aria-hidden="true"></span>
+    <div class="sender-text">
+      <h2 id="req-title" class="dialog-title" tabindex="-1" autofocus><bdi id="req-name"></bdi><span id="req-trusted" class="tag" hidden>Trusted</span></h2>
+      <p id="req-desc" class="sender-desc">wants to send you</p>
+    </div>
+  </div>
+  <ul id="req-items" class="req-items"></ul>
+  <div id="req-text" class="text-box text-box-sm" hidden></div>
+  <p id="req-total" class="req-total"></p>
+  <div class="verify">
+    <span class="verify-label">Verification code</span>
+    <span id="req-code" class="verify-code"></span>
+    <span id="req-code-hint" class="verify-hint"></span>
+  </div>
+  <label id="req-trust-row" class="row toggle">
+    <span id="req-trust-label">Always accept from this device</span>
+    <input id="req-trust" type="checkbox" role="switch">
+  </label>
+  <p id="req-queue" class="fine" hidden></p>
+  <div class="dialog-buttons split">
+    <button id="req-decline" class="btn" type="button">Decline</button>
+    <button id="req-accept" class="btn primary" type="button">Accept</button>
+  </div>
+</dialog>
+
+<!-- Text received / text details -->
+<dialog id="dlg-text" class="dialog" aria-labelledby="txt-title">
+  <div class="sender">
+    <span id="txt-avatar" class="dev-glyph dev-glyph-lg" aria-hidden="true"></span>
+    <div class="sender-text">
+      <h2 id="txt-title" class="dialog-title" tabindex="-1" autofocus><bdi id="txt-name"></bdi></h2>
+      <p id="txt-sub" class="sender-desc">sent you a text</p>
+    </div>
+  </div>
+  <div id="txt-body" class="text-box" tabindex="0" aria-label="Text"></div>
+  <p id="txt-copied" class="note-ok" hidden><svg class="chi" aria-hidden="true"><use href="#chi-success"/></svg>Copied to clipboard</p>
+  <div class="dialog-buttons">
+    <button id="txt-copy" class="btn" type="button"><svg class="chi" aria-hidden="true"><use href="#chi-hd-copy"/></svg><span>Copy</span></button>
+    <button id="txt-open" class="btn" type="button" hidden><svg class="chi" aria-hidden="true"><use href="#chi-hd-external-link"/></svg><span>Open link</span></button>
+    <span class="grow"></span>
+    <button id="txt-close" class="btn primary" type="button">Close</button>
+  </div>
+</dialog>
+
+<!-- Send text -->
+<dialog id="dlg-send-text" class="dialog" aria-labelledby="st-title">
+  <form id="send-text-form" novalidate>
+    <h2 id="st-title" class="dialog-title">Send text to <bdi id="st-name"></bdi></h2>
+    <label class="sr-only" for="st-text">Text to send</label>
+    <textarea id="st-text" class="field textarea" rows="7" placeholder="Type or paste text or a link" spellcheck="true"></textarea>
+    <div class="st-foot">
+      <span id="st-count" class="fine"></span>
+      <span id="st-shortcut" class="fine">Ctrl+Enter to send</span>
+    </div>
+    <div class="dialog-buttons">
+      <button class="btn quiet" type="button" data-close>Cancel</button>
+      <button id="st-send" class="btn primary" type="submit">Send</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Get ChimeraLink on another device -->
+<dialog id="dlg-share" class="dialog dialog-wide" aria-labelledby="share-title">
+  <button class="btn quiet small icon dialog-x" type="button" data-close aria-label="Close">
+    <svg class="chi" aria-hidden="true"><use href="#chi-hd-close"/></svg>
+  </button>
+  <h2 id="share-title" class="dialog-title">Get ChimeraLink on another device</h2>
+  <p class="dialog-text">Share the ChimeraLink installers from this computer so another computer on your network can download them with its web browser.</p>
+  <label class="row toggle share-toggle">
+    <span class="toggle-text"><strong>Share installers on this network</strong><small id="share-expiry"></small></span>
+    <input id="share-toggle" type="checkbox" role="switch">
+  </label>
+  <div id="share-on" hidden>
+    <p class="small-head share-head">On the other computer, open this address in a web browser:</p>
+    <ul id="share-urls" class="url-list"></ul>
+    <ul id="share-files" class="file-list"></ul>
+    <p id="share-sums-note" class="fine" hidden>The download page shows the same SHA-256 values. To check a download on the other computer, compare its value with the one here.</p>
+    <p id="share-nofiles" class="fine" hidden>This copy of ChimeraLink doesn’t include installers for other systems.</p>
+    <div class="howto">
+      <h3 class="small-head">Linux computer</h3>
+      <ol>
+        <li>On the Linux computer open the address above in Firefox or Chrome and download <strong id="share-linux-label" class="nowrap">Linux (x86-64)</strong><span id="share-linux-alt"> (or <strong>ARM64</strong> for a Raspberry Pi)</span>.</li>
+        <li>Then in a terminal run:
+          <div class="cmd">
+            <code id="share-linux-cmd" class="cmd-text">chmod +x ~/Downloads/chimeralink-linux-x64 &amp;&amp; ~/Downloads/chimeralink-linux-x64 install</code>
+            <button id="share-linux-copy" class="btn small" type="button" aria-label="Copy the install command"><svg class="chi" aria-hidden="true"><use href="#chi-hd-copy"/></svg><span>Copy</span></button>
+          </div>
+          <span id="share-linux-arm" class="howto-note">On ARM64, use <code class="nowrap">chimeralink-linux-arm64</code> instead.</span>
+        </li>
+        <li>ChimeraLink installs itself for your user and keeps receiving in the background.</li>
+      </ol>
+      <h3 class="small-head">Mac</h3>
+      <ol>
+        <li id="share-mac-get">Open the address above in Safari, download <strong>macOS</strong>, open it and drag ChimeraLink into Applications.</li>
+        <li id="share-mac-none" hidden>This computer doesn’t share ChimeraLink for Mac. Copy <code class="nowrap">ChimeraLink-macOS.zip</code> from the computer that built ChimeraLink, open it and drag ChimeraLink into Applications.</li>
+        <li>Open ChimeraLink. If macOS says it can’t check the app, go to <strong>System Settings → Privacy &amp; Security</strong> and choose <strong>Open Anyway</strong>.</li>
+        <li>When macOS asks, allow ChimeraLink to find devices on your local network.</li>
+      </ol>
+      <div id="share-howto-windows" hidden>
+        <h3 class="small-head">Windows PC</h3>
+        <ol>
+          <li>Open the address above in Microsoft Edge and download <strong>ChimeraLink for Windows</strong>.</li>
+          <li>Open the download. If SmartScreen appears, choose <strong>More info → Run anyway</strong>.</li>
+          <li>When Windows asks about network access, allow ChimeraLink on <strong>Private networks</strong>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- First run: Chimera's setup card, the mark gathering in. -->
+<dialog id="dlg-welcome" class="dialog setup-card" aria-labelledby="welcome-title">
+  <form id="welcome-form" novalidate>
+    <svg class="setup-mark" viewBox="90 130 820 620" aria-hidden="true" focusable="false">
+      <g fill="url(#g-metal)" stroke="url(#g-metal)" stroke-width="133" stroke-linejoin="round">
+        <g class="s-top"><use href="#tri-top"/></g><g class="s-left"><use href="#tri-left"/></g><g class="s-right"><use href="#tri-right"/></g>
+      </g>
+      <circle class="s-node" cx="499.5" cy="540.5" r="36" fill="url(#g-ice)"/>
+    </svg>
+    <h2 id="welcome-title" class="setup-title">Welcome to ChimeraLink</h2>
+    <p class="setup-text">Send files, folders and text between your computers. Everything stays on your own network, end‑to‑end encrypted.</p>
+    <div id="welcome-fields" class="welcome-fields">
+      <div class="row stack">
+        <label class="row-label" for="welcome-name">Name this device</label>
+        <input id="welcome-name" class="field" type="text" maxlength="64" autocomplete="off" spellcheck="false" required aria-describedby="welcome-name-hint">
+        <span id="welcome-name-hint" class="fine">This is how it appears on your other devices.</span>
+      </div>
+      <label class="row toggle"><span>Start ChimeraLink when I log in</span><input id="welcome-login" type="checkbox" role="switch" checked></label>
+      <label class="row toggle"><span>Add “Send with ChimeraLink” to the right‑click menu</span><input id="welcome-integrations" type="checkbox" role="switch" checked></label>
+      <label id="welcome-install-row" class="row toggle" hidden><span id="welcome-install-label">Install ChimeraLink for this user</span><input id="welcome-install" type="checkbox" role="switch" checked></label>
+      <p id="welcome-os-note" class="callout" hidden></p>
+      <p id="welcome-error" class="form-error" role="alert" hidden></p>
+    </div>
+    <div id="welcome-finishing" class="finishing" hidden>
+      <p class="finishing-line"><span class="chi-led" data-state="loading" aria-hidden="true"></span><strong>Finishing setup…</strong></p>
+      <p id="welcome-finishing-note" class="fine">ChimeraLink is restarting from its new location. This window will reconnect by itself.</p>
+    </div>
+    <div id="welcome-actions" class="setup-buttons">
+      <button id="welcome-submit" class="btn primary" type="submit">Get started</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Shown when the token is rejected, a launch link expired, after quitting, when
+     something else answers on ChimeraLink's address, or when ChimeraLink is open in another
+     (newer) window. Modal: while it is shown, everything else but the toasts and the
+     live region is inert (app.js showNotice). In a browser, a window that quit ChimeraLink
+     or found something else on its address then shows the same message on a page of
+     its own (a blob: URL, lib.js standalonePage; keep the two in step). -->
+<div id="notice" class="notice" role="alertdialog" aria-modal="true" aria-labelledby="notice-title" aria-describedby="notice-text" tabindex="-1" hidden>
+  <div class="notice-card">
+    <svg class="notice-mark" viewBox="90 130 820 620" aria-hidden="true" focusable="false"><use href="#mark"/></svg>
+    <h2 id="notice-title">This window is out of date</h2>
+    <p id="notice-text">This window is out of date. Close it and open ChimeraLink again.</p>
+    <div class="notice-buttons">
+      <button id="notice-use" class="btn primary" type="button" hidden>Use this window</button>
+      <button id="notice-close" class="btn" type="button" hidden>Close window</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<input id="pick-files" class="file-input" type="file" multiple tabindex="-1" aria-hidden="true">
+<input id="pick-folder" class="file-input" type="file" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+</body>
+</html>

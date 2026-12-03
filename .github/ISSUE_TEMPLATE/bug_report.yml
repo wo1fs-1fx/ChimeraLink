@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in ChimeraLink doesn't work as it should.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Found a security problem?** Please don't report it here. Use the repository's
+        **Security** tab → **Report a vulnerability** instead, as SECURITY.md explains.
+
+        Everything you write here is public. Leave out what you don't want to publish:
+        IP addresses, device names, user names, folder paths and file names can be
+        replaced with placeholders.
+  - type: input
+    id: version
+    attributes:
+      label: ChimeraLink version
+      description: Settings → About, or `chimeralink version`.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: systems
+    attributes:
+      label: Computers involved
+      description: The operating system of each computer, and which one sends and which one receives.
+      placeholder: |
+        Sender: macOS 26, Apple silicon
+        Receiver: Ubuntu 26.04, GNOME on Wayland, nobody logged in
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostics and log lines
+      description: >-
+        Settings → Diagnostics → Copy details, and the log lines around the problem
+        (docs/TROUBLESHOOTING.md says where the log is). Read them through first: they list
+        your IP addresses, the settings folder (which contains your user name), device
+        names and the names of files you sent or received.
+      render: text
