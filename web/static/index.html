@@ -15,38 +15,17 @@
 </head>
 <body>
 
-<!-- The mark's paints and shapes (the Chimera mark plus the ice link node), and the
-     Chimera UI icons this page uses (copied from the icon pack's sprite, ids chi-*).
-     Kept rendered-but-invisible (not display:none) so the gradients work. -->
+<!-- The mark (the same markup as lib.js MARK_DEFS and MARK_SHAPES) and the Chimera UI
+     icons this page uses (copied from the icon pack's sprite, ids chi-*). Kept
+     rendered-but-invisible (not display:none) so the gradient and the glow work. -->
 <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="g-metal" gradientUnits="userSpaceOnUse" x1="180" y1="150" x2="760" y2="760">
-      <stop offset="0" stop-color="#f6f7f8"/>
-      <stop offset=".45" stop-color="#c9cdd1"/>
-      <stop offset=".72" stop-color="#a6abb0"/>
-      <stop offset="1" stop-color="#868b90"/>
-    </linearGradient>
-    <linearGradient id="g-dim" gradientUnits="userSpaceOnUse" x1="180" y1="150" x2="760" y2="760">
-      <stop offset="0" stop-color="#6b7177"/>
-      <stop offset="1" stop-color="#3c4146"/>
-    </linearGradient>
-    <linearGradient id="g-ice" gradientUnits="userSpaceOnUse" x1="463.5" y1="504.5" x2="535.5" y2="576.5">
-      <stop offset="0" stop-color="#d8f2fb"/>
-      <stop offset=".55" stop-color="#93d4ee"/>
-      <stop offset="1" stop-color="#5d9fbb"/>
-    </linearGradient>
-    <filter id="f-lift" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".55"/>
-    </filter>
-    <g id="tri-top"><polygon points="387.5,212.5 611.5,212.5 499.5,406.5"/></g>
-    <g id="tri-left"><polygon points="172.5,444.5 172.5,668.5 366.5,556.5"/></g>
-    <g id="tri-right"><polygon points="826.5,444.5 826.5,668.5 632.5,556.5"/></g>
-    <!-- The whole mark, still: three metal triangles and the link node between them. -->
-    <symbol id="mark" viewBox="90 130 820 620">
-      <g fill="url(#g-metal)" stroke="url(#g-metal)" stroke-width="133" stroke-linejoin="round"><use href="#tri-top"/><use href="#tri-left"/><use href="#tri-right"/></g>
-      <circle cx="499.5" cy="540.5" r="36" fill="url(#g-ice)"/>
-    </symbol>
-  </defs>
+  <!-- The mark's paints: the light of the triangles' dots, from the top left, and the ice
+       node's glow. The receive switch and the welcome sheet paint with them too. They stay
+       out of #mark: a browser may hide what is in a <symbol> wherever no <use> draws it,
+       and a hidden gradient or filter paints nothing. -->
+  <defs><linearGradient id="mark-lit" gradientUnits="userSpaceOnUse" x1="2.823" y1="3.481" x2="13.149" y2="16.217"><stop offset="0" stop-color="#e6e8eb"/><stop offset=".25" stop-color="#d4d6d9"/><stop offset=".5" stop-color="#bfc2c5"/><stop offset=".75" stop-color="#a7abaf"/><stop offset="1" stop-color="#898e93"/></linearGradient><filter id="mark-glow" filterUnits="userSpaceOnUse" x="6" y="6" width="6" height="6"><feGaussianBlur stdDeviation=".45"/><feComponentTransfer><feFuncA type="linear" slope=".9"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <!-- The mark, still: the triangles' dots and the ice link node. -->
+  <symbol id="mark" viewBox="0 0 18 14"><g fill="url(#mark-lit)"><circle cx="6.5" cy="0.5" r=".39"/><circle cx="7.5" cy="0.5" r=".39"/><circle cx="8.5" cy="0.5" r=".39"/><circle cx="9.5" cy="0.5" r=".39"/><circle cx="10.5" cy="0.5" r=".39"/><circle cx="11.5" cy="0.5" r=".39"/><circle cx="5.5" cy="1.5" r=".39"/><circle cx="6.5" cy="1.5" r=".39"/><circle cx="7.5" cy="1.5" r=".39"/><circle cx="8.5" cy="1.5" r=".39"/><circle cx="9.5" cy="1.5" r=".39"/><circle cx="10.5" cy="1.5" r=".39"/><circle cx="11.5" cy="1.5" r=".39"/><circle cx="12.5" cy="1.5" r=".39"/><circle cx="5.5" cy="2.5" r=".39"/><circle cx="6.5" cy="2.5" r=".39"/><circle cx="7.5" cy="2.5" r=".39"/><circle cx="8.5" cy="2.5" r=".39"/><circle cx="9.5" cy="2.5" r=".39"/><circle cx="10.5" cy="2.5" r=".39"/><circle cx="11.5" cy="2.5" r=".39"/><circle cx="12.5" cy="2.5" r=".39"/><circle cx="6.5" cy="3.5" r=".39"/><circle cx="7.5" cy="3.5" r=".39"/><circle cx="8.5" cy="3.5" r=".39"/><circle cx="9.5" cy="3.5" r=".39"/><circle cx="10.5" cy="3.5" r=".39"/><circle cx="11.5" cy="3.5" r=".39"/><circle cx="6.5" cy="4.5" r=".39"/><circle cx="7.5" cy="4.5" r=".39"/><circle cx="8.5" cy="4.5" r=".39"/><circle cx="9.5" cy="4.5" r=".39"/><circle cx="10.5" cy="4.5" r=".39"/><circle cx="11.5" cy="4.5" r=".39"/><circle cx="7.5" cy="5.5" r=".39"/><circle cx="8.5" cy="5.5" r=".39"/><circle cx="9.5" cy="5.5" r=".39"/><circle cx="10.5" cy="5.5" r=".39"/><circle cx="1.5" cy="6.5" r=".39"/><circle cx="2.5" cy="6.5" r=".39"/><circle cx="8.5" cy="6.5" r=".39"/><circle cx="9.5" cy="6.5" r=".39"/><circle cx="15.5" cy="6.5" r=".39"/><circle cx="16.5" cy="6.5" r=".39"/><circle cx="0.5" cy="7.5" r=".39"/><circle cx="1.5" cy="7.5" r=".39"/><circle cx="2.5" cy="7.5" r=".39"/><circle cx="3.5" cy="7.5" r=".39"/><circle cx="4.5" cy="7.5" r=".39"/><circle cx="13.5" cy="7.5" r=".39"/><circle cx="14.5" cy="7.5" r=".39"/><circle cx="15.5" cy="7.5" r=".39"/><circle cx="16.5" cy="7.5" r=".39"/><circle cx="17.5" cy="7.5" r=".39"/><circle cx="0.5" cy="8.5" r=".39"/><circle cx="1.5" cy="8.5" r=".39"/><circle cx="2.5" cy="8.5" r=".39"/><circle cx="3.5" cy="8.5" r=".39"/><circle cx="4.5" cy="8.5" r=".39"/><circle cx="5.5" cy="8.5" r=".39"/><circle cx="12.5" cy="8.5" r=".39"/><circle cx="13.5" cy="8.5" r=".39"/><circle cx="14.5" cy="8.5" r=".39"/><circle cx="15.5" cy="8.5" r=".39"/><circle cx="16.5" cy="8.5" r=".39"/><circle cx="17.5" cy="8.5" r=".39"/><circle cx="0.5" cy="9.5" r=".39"/><circle cx="1.5" cy="9.5" r=".39"/><circle cx="2.5" cy="9.5" r=".39"/><circle cx="3.5" cy="9.5" r=".39"/><circle cx="4.5" cy="9.5" r=".39"/><circle cx="5.5" cy="9.5" r=".39"/><circle cx="6.5" cy="9.5" r=".39"/><circle cx="11.5" cy="9.5" r=".39"/><circle cx="12.5" cy="9.5" r=".39"/><circle cx="13.5" cy="9.5" r=".39"/><circle cx="14.5" cy="9.5" r=".39"/><circle cx="15.5" cy="9.5" r=".39"/><circle cx="16.5" cy="9.5" r=".39"/><circle cx="17.5" cy="9.5" r=".39"/><circle cx="0.5" cy="10.5" r=".39"/><circle cx="1.5" cy="10.5" r=".39"/><circle cx="2.5" cy="10.5" r=".39"/><circle cx="3.5" cy="10.5" r=".39"/><circle cx="4.5" cy="10.5" r=".39"/><circle cx="5.5" cy="10.5" r=".39"/><circle cx="6.5" cy="10.5" r=".39"/><circle cx="11.5" cy="10.5" r=".39"/><circle cx="12.5" cy="10.5" r=".39"/><circle cx="13.5" cy="10.5" r=".39"/><circle cx="14.5" cy="10.5" r=".39"/><circle cx="15.5" cy="10.5" r=".39"/><circle cx="16.5" cy="10.5" r=".39"/><circle cx="17.5" cy="10.5" r=".39"/><circle cx="0.5" cy="11.5" r=".39"/><circle cx="1.5" cy="11.5" r=".39"/><circle cx="2.5" cy="11.5" r=".39"/><circle cx="3.5" cy="11.5" r=".39"/><circle cx="4.5" cy="11.5" r=".39"/><circle cx="5.5" cy="11.5" r=".39"/><circle cx="12.5" cy="11.5" r=".39"/><circle cx="13.5" cy="11.5" r=".39"/><circle cx="14.5" cy="11.5" r=".39"/><circle cx="15.5" cy="11.5" r=".39"/><circle cx="16.5" cy="11.5" r=".39"/><circle cx="17.5" cy="11.5" r=".39"/><circle cx="0.5" cy="12.5" r=".39"/><circle cx="1.5" cy="12.5" r=".39"/><circle cx="2.5" cy="12.5" r=".39"/><circle cx="3.5" cy="12.5" r=".39"/><circle cx="4.5" cy="12.5" r=".39"/><circle cx="13.5" cy="12.5" r=".39"/><circle cx="14.5" cy="12.5" r=".39"/><circle cx="15.5" cy="12.5" r=".39"/><circle cx="16.5" cy="12.5" r=".39"/><circle cx="17.5" cy="12.5" r=".39"/><circle cx="1.5" cy="13.5" r=".39"/><circle cx="2.5" cy="13.5" r=".39"/><circle cx="15.5" cy="13.5" r=".39"/><circle cx="16.5" cy="13.5" r=".39"/></g><g fill="#8ecde6"><circle cx="8.5" cy="8.5" r=".39" filter="url(#mark-glow)"/><circle cx="9.5" cy="8.5" r=".39" filter="url(#mark-glow)"/><circle cx="8.5" cy="9.5" r=".39" filter="url(#mark-glow)"/><circle cx="9.5" cy="9.5" r=".39" filter="url(#mark-glow)"/></g></symbol>
   <!-- Chimera UI icons (ui-icons/sprite/chimera-ui.svg): 8-bit chi-* for content and status, chi-hd-* for plain controls. -->
   <symbol id="chi-laptop" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M2 12h12v2h-12zM3 2h10v9h-10zM5 4v5h6v-5z"/></g></symbol>
   <symbol id="chi-computer" viewBox="0 0 16 16"><g fill="currentColor" shape-rendering="crispEdges"><path d="M1 2h14v9h-6v2h3v2h-8v-2h3v-2h-6zM3 4v5h10v-5z"/></g></symbol>
@@ -75,7 +54,7 @@
 <div id="app" class="app">
   <header id="topbar" class="bar">
     <div class="brand">
-      <svg class="brand-mark" viewBox="90 130 820 620" aria-hidden="true" focusable="false"><use href="#mark"/></svg>
+      <svg class="brand-mark" viewBox="0 0 18 14" aria-hidden="true" focusable="false"><use href="#mark"/></svg>
       <span class="brand-name">Chimera<span class="brand-link">Link</span></span>
       <span id="brand-ver" class="brand-ver"></span>
       <span id="demo-badge" class="chip chip-demo" hidden>Demo</span>
@@ -101,18 +80,11 @@
 
       <div id="deck" class="deck">
         <div class="deck-switch">
-          <!-- Receiving on/off. It turns receiving off, or back on to the mode it had before. -->
+          <!-- Receiving on/off. It turns receiving off, or back on to the mode it had before.
+               The mark in it is an LED panel that app.js draws (drawMarks). -->
           <button id="mark-switch" class="mark-switch" type="button" data-state="connecting" aria-pressed="true" aria-label="Receiving">
             <span class="well"></span>
-            <svg viewBox="40 80 920 720" aria-hidden="true" focusable="false">
-              <g filter="url(#f-lift)">
-                <g class="tri tri-top"><g class="dim"><use href="#tri-top"/></g><g class="lit"><use href="#tri-top"/></g></g>
-                <g class="tri tri-left"><g class="dim"><use href="#tri-left"/></g><g class="lit"><use href="#tri-left"/></g></g>
-                <g class="tri tri-right"><g class="dim"><use href="#tri-right"/></g><g class="lit"><use href="#tri-right"/></g></g>
-                <circle class="node-off" cx="499.5" cy="540.5" r="36"/>
-                <circle class="node-on" cx="499.5" cy="540.5" r="36"/>
-              </g>
-            </svg>
+            <svg class="led" aria-hidden="true" focusable="false"></svg>
             <span class="ring"></span>
           </button>
         </div>
@@ -478,15 +450,10 @@
   </div>
 </dialog>
 
-<!-- First run: Chimera's setup card, the mark gathering in. -->
+<!-- First run: Chimera's setup card, the mark gathering in (app.js drawMarks draws it). -->
 <dialog id="dlg-welcome" class="dialog setup-card" aria-labelledby="welcome-title">
   <form id="welcome-form" novalidate>
-    <svg class="setup-mark" viewBox="90 130 820 620" aria-hidden="true" focusable="false">
-      <g fill="url(#g-metal)" stroke="url(#g-metal)" stroke-width="133" stroke-linejoin="round">
-        <g class="s-top"><use href="#tri-top"/></g><g class="s-left"><use href="#tri-left"/></g><g class="s-right"><use href="#tri-right"/></g>
-      </g>
-      <circle class="s-node" cx="499.5" cy="540.5" r="36" fill="url(#g-ice)"/>
-    </svg>
+    <svg class="setup-mark" viewBox="0 0 18 14" aria-hidden="true" focusable="false"></svg>
     <h2 id="welcome-title" class="setup-title">Welcome to ChimeraLink</h2>
     <p class="setup-text">Send files, folders and text between your computers. Everything stays on your own network, end‑to‑end encrypted.</p>
     <div id="welcome-fields" class="welcome-fields">
@@ -519,7 +486,7 @@
      its own (a blob: URL, lib.js standalonePage; keep the two in step). -->
 <div id="notice" class="notice" role="alertdialog" aria-modal="true" aria-labelledby="notice-title" aria-describedby="notice-text" tabindex="-1" hidden>
   <div class="notice-card">
-    <svg class="notice-mark" viewBox="90 130 820 620" aria-hidden="true" focusable="false"><use href="#mark"/></svg>
+    <svg class="notice-mark" viewBox="0 0 18 14" aria-hidden="true" focusable="false"><use href="#mark"/></svg>
     <h2 id="notice-title">This window is out of date</h2>
     <p id="notice-text">This window is out of date. Close it and open ChimeraLink again.</p>
     <div class="notice-buttons">

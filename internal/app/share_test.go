@@ -278,6 +278,42 @@ func TestShareServesTheFont(t *testing.T) {
 	}
 }
 
+// The page draws the window's still mark: the same markup as the mark in
+// web/static/index.html, whose paints (the gradient #mark-lit and the glow #mark-glow) are
+// in that file's sprite and whose dots are #mark (web/static/_test/lib.test.mjs checks
+// both against lib.js MARK_SVG too).
+func TestSharePageDrawsTheWindowsMark(t *testing.T) {
+	index, err := fs.ReadFile(web.Static(), "index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, found := strings.Cut(string(index), `<defs><linearGradient id="mark-lit" `)
+	paints, _, closed := strings.Cut(rest, "</defs>")
+	if !found || !closed || !strings.Contains(paints, `<filter id="mark-glow" `) {
+		t.Fatal("index.html has no paints for the mark (#mark-lit, #mark-glow)")
+	}
+	_, rest, found = strings.Cut(string(index), `<symbol id="mark" viewBox="0 0 18 14">`)
+	dots, _, closed := strings.Cut(rest, "</symbol>")
+	if !found || !closed || !strings.Contains(dots, `<g fill="url(#mark-lit)"><circle `) {
+		t.Fatal("index.html has no still mark (#mark)")
+	}
+	mark := `<defs><linearGradient id="mark-lit" ` + paints + `</defs>` + dots
+	e := newTestEnv(t, ModeHeadless)
+	writeFile(t, filepath.Join(e.a.share.sourceDir, "chimeralink-linux-x64"), "ELF linux build")
+	_, base := shareOn(t, e)
+	code, body, _ := shareGet(t, base, "/", nil)
+	page := string(body)
+	if code != 200 {
+		t.Fatalf("page = %d", code)
+	}
+	if want := `<svg class="mark" viewBox="0 0 18 14" aria-hidden="true" focusable="false">` + mark + `</svg>`; !strings.Contains(page, want) {
+		t.Error("the page's mark is not the window's")
+	}
+	if !strings.Contains(page, ".mark { display: block; width: 72px; height: 56px;") {
+		t.Error("the mark is not drawn at 72 x 56 (4 px a block)")
+	}
+}
+
 // LICENSE and THIRD_PARTY_NOTICES.md next to the shared builds are linked from the
 // page as plain text; nothing else of that folder is served.
 func TestShareLinksTheLicenses(t *testing.T) {

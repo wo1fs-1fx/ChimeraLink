@@ -338,6 +338,131 @@ export function isNewerClaim(a, b) {
 }
 
 // ---------------------------------------------------------------------------
+// The mark: Chimera's three triangles and the link node, as LED dots
+// ---------------------------------------------------------------------------
+
+/**
+ * The ChimeraLink mark in blocks, 18 wide and 14 tall: "#" is a dot of a triangle, "o" a
+ * dot of the link node, "." no dot. The top triangle points down, the left and right ones
+ * point at each other, one block apart, and the 2 x 2 node sits between their tips.
+ */
+export const MARK_ROWS = Object.freeze([
+  '......######......',
+  '.....########.....',
+  '.....########.....',
+  '......######......',
+  '......######......',
+  '.......####.......',
+  '.##.....##.....##.',
+  '#####........#####',
+  '######..oo..######',
+  '#######.oo.#######',
+  '#######....#######',
+  '######......######',
+  '#####........#####',
+  '.##............##.',
+]);
+
+/** The mark's size in blocks. */
+export const MARK_WIDTH = 18;
+export const MARK_HEIGHT = 14;
+
+/**
+ * The mark's dots, row by row: {x, y, part}, x and y the block's column and row (the dot's
+ * centre is at x + 0.5, y + 0.5) and part "top", "left", "right" (the triangles) or "node".
+ * The top triangle is rows 0 to 6 of columns 5 to 12; the left and right ones are the
+ * rest, left and right of the middle.
+ */
+export function markDots() {
+  const dots = [];
+  MARK_ROWS.forEach((row, y) => {
+    [...row].forEach((c, x) => {
+      if (c === 'o') dots.push({ x, y, part: 'node' });
+      else if (c === '#') dots.push({ x, y, part: y <= 6 && x >= 5 && x <= 12 ? 'top' : x < MARK_WIDTH / 2 ? 'left' : 'right' });
+    });
+  });
+  return dots;
+}
+
+/**
+ * How far a triangle's dot lies from the triangle's base towards its tip, from 0 (the
+ * base) to 1 (the tip): the top triangle's rows 0 to 6, the left one's columns 0 to 6,
+ * the right one's columns 17 to 11.
+ */
+export function dotDepth({ x, y, part }) {
+  if (part === 'top') return y / 6;
+  if (part === 'left') return x / 6;
+  if (part === 'right') return (MARK_WIDTH - 1 - x) / 6;
+  return 1;
+}
+
+/** Where a dot lies around the node's centre (9, 9): the part of a clockwise turn from straight up, 0 to 1. */
+export function dotTurn({ x, y }) {
+  const turn = Math.atan2(x + 0.5 - 9, 9 - (y + 0.5)) / (2 * Math.PI);
+  return turn < 0 ? turn + 1 : turn;
+}
+
+/**
+ * SVG path data that draws dots as lines of no length, moved by (dx, dy) blocks: with a
+ * round line cap, each one shows as a dot of the stroke's width.
+ */
+export function dotsPath(dots, dx = 0, dy = 0) {
+  return dots.map(({ x, y }) => `M${x + dx + 0.5} ${y + dy + 0.5}h0`).join('');
+}
+
+/**
+ * The LED panel of the receive switch (index.html #mark-switch): a round panel `size`
+ * blocks across, the switch's well. Its blocks are those whose unlit dot (radius 0.25)
+ * fits in the well with `margin` blocks to spare, and the mark sits in its middle, with
+ * unlit dots all around it. Returns the panel's size, its blocks ({x, y}, those under the
+ * mark too) and the column and row of the mark's top left block.
+ */
+export function ledPanel(size = 26, margin = 0.5) {
+  const reach = size / 2 - margin - 0.25; // from the centre to the farthest dot's centre
+  const blocks = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) <= reach) blocks.push({ x, y });
+    }
+  }
+  return { size, blocks, markX: (size - MARK_WIDTH) / 2, markY: (size - MARK_HEIGHT) / 2 };
+}
+
+/**
+ * The still mark, in two parts. MARK_DEFS are its paints: the light of the triangles' dots
+ * (one gradient from the top left over the whole mark) and the glow behind the node's ice
+ * dots. MARK_SHAPES are its dots, a circle each: Chrome still draws a circle where a dot is
+ * a device pixel or less, and leaves out the lines of dotsPath (and paths of arcs) there.
+ * Each of the node's dots carries the glow itself, as WebKit draws only the first circle of
+ * a group with a filter. MARK_SVG is the two together, the content of an
+ * <svg viewBox="0 0 18 14">.
+ *
+ * The download page (internal/app/share.go) holds MARK_SVG. The window (index.html) holds
+ * the two parts apart: MARK_DEFS in its sprite's <defs>, where the receive switch and the
+ * welcome sheet paint with them too, and MARK_SHAPES as #mark. The tests keep them
+ * identical; the page a closed window leaves behind draws it from here. No page it is
+ * drawn in uses its ids for anything else.
+ */
+export const MARK_DEFS =
+  '<linearGradient id="mark-lit" gradientUnits="userSpaceOnUse" x1="2.823" y1="3.481" x2="13.149" y2="16.217">' +
+  '<stop offset="0" stop-color="#e6e8eb"/><stop offset=".25" stop-color="#d4d6d9"/><stop offset=".5" stop-color="#bfc2c5"/>' +
+  '<stop offset=".75" stop-color="#a7abaf"/><stop offset="1" stop-color="#898e93"/></linearGradient>' +
+  '<filter id="mark-glow" filterUnits="userSpaceOnUse" x="6" y="6" width="6" height="6">' +
+  '<feGaussianBlur stdDeviation=".45"/><feComponentTransfer><feFuncA type="linear" slope=".9"/></feComponentTransfer>' +
+  '<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+
+export const MARK_SHAPES = (() => {
+  const circles = (dots, attrs = '') => dots.map(({ x, y }) => `<circle cx="${x + 0.5}" cy="${y + 0.5}" r=".39"${attrs}/>`).join('');
+  const dots = markDots();
+  return (
+    `<g fill="url(#mark-lit)">${circles(dots.filter((d) => d.part !== 'node'))}</g>` +
+    `<g fill="#8ecde6">${circles(dots.filter((d) => d.part === 'node'), ' filter="url(#mark-glow)"')}</g>`
+  );
+})();
+
+export const MARK_SVG = `<defs>${MARK_DEFS}</defs>${MARK_SHAPES}`;
+
+// ---------------------------------------------------------------------------
 // The page a finished window leaves behind (docs/SPEC.md §4)
 // ---------------------------------------------------------------------------
 
@@ -348,28 +473,15 @@ export function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 
-// The ChimeraLink mark of the notice in index.html (#mark there): Chimera's three metal
-// triangles and the ice link node, drawn inline (the page loads nothing).
-const MARK_SHAPES =
-  '<defs>' +
-  '<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="180" y1="150" x2="760" y2="760">' +
-  '<stop offset="0" stop-color="#f6f7f8"/><stop offset=".45" stop-color="#c9cdd1"/>' +
-  '<stop offset=".72" stop-color="#a6abb0"/><stop offset="1" stop-color="#868b90"/></linearGradient>' +
-  '<linearGradient id="n" gradientUnits="userSpaceOnUse" x1="463.5" y1="504.5" x2="535.5" y2="576.5">' +
-  '<stop offset="0" stop-color="#d8f2fb"/><stop offset=".55" stop-color="#93d4ee"/><stop offset="1" stop-color="#5d9fbb"/></linearGradient>' +
-  '</defs>' +
-  '<g fill="url(#m)" stroke="url(#m)" stroke-width="133" stroke-linejoin="round">' +
-  '<polygon points="387.5,212.5 611.5,212.5 499.5,406.5"/>' +
-  '<polygon points="172.5,444.5 172.5,668.5 366.5,556.5"/>' +
-  '<polygon points="826.5,444.5 826.5,668.5 632.5,556.5"/>' +
-  '</g>' +
-  '<circle cx="499.5" cy="540.5" r="36" fill="url(#n)"/>';
-
 // The page loads nothing: its own policy allows only its inline style and script and
-// data: images (the tab icon is the mark above, inline).
+// data: images (the tab icon is the still mark, inline).
 const STANDALONE_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
 
-const STANDALONE_ICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 130 820 620">${MARK_SHAPES}</svg>`)}`;
+// The tab icon: the still mark in the middle of a dark square (the page's background), so
+// its light dots show on a light tab strip too.
+const STANDALONE_ICON = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -3 20 20"><rect x="-1" y="-3" width="20" height="20" rx="4" fill="#1b1e21"/>${MARK_SVG}</svg>`,
+)}`;
 
 // The notice of style.css (Chimera's graphite, dark only like the app), for a page of
 // its own: the same colours behind it, on the card and of both texts, and the same title size.
@@ -404,7 +516,7 @@ body {
   border: 1px solid var(--edge);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 30px 80px rgba(0, 0, 0, 0.6);
 }
-.logo { display: block; width: 74px; height: 56px; margin-bottom: 18px; overflow: visible; }
+.logo { display: block; width: 72px; height: 56px; margin-bottom: 18px; overflow: visible; }
 h1 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.2; color: var(--text); text-wrap: balance; }
 p { margin: 8px 0 0; color: var(--text-2); text-wrap: pretty; }
 `;
@@ -451,7 +563,7 @@ export function standalonePage(title, text) {
     '<body>',
     '<main id="notice" class="notice">',
     '<div class="notice-card">',
-    `<svg class="logo" viewBox="90 130 820 620" aria-hidden="true" focusable="false">${MARK_SHAPES}</svg>`,
+    `<svg class="logo" viewBox="0 0 18 14" aria-hidden="true" focusable="false">${MARK_SVG}</svg>`,
     `<h1 id="notice-title">${escapeHTML(title)}</h1>`,
     `<p id="notice-text">${escapeHTML(text)}</p>`,
     '</div>',

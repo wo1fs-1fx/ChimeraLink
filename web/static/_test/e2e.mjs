@@ -2049,6 +2049,53 @@ async function run() {
       check(errors.length === 0, `no console errors (${JSON.stringify(errors)})`);
     });
 
+    await scenario('mark-switch-goes-dark-from-reconnecting-to-off', async (ctx) => {
+      // Receiving is off and ChimeraLink comes back: the mark goes from the reconnecting
+      // sweep to off (like a window that opens while receiving is off) without a lit dot
+      // getting any brighter on the way.
+      const { check } = ctx;
+      const c = await ctx.core((core) => {
+        core.state.settings.receive_mode = 'off';
+        core.state.self.receive = 'off';
+      });
+      const page = await openConnected(ctx, c);
+      const state = `document.querySelector('#mark-switch').dataset.state`;
+      check((await page.eval(state)) === 'disconnected', `off (${await page.eval(state)})`);
+      c.goDown();
+      await page.waitFor(`${state} === 'connecting'`, 5000);
+      await sleep(400); // the sweep runs
+      // Every frame: each lit dot's brightness (its own opacity times its triangle's or the
+      // node's), the last frame of the sweep against every frame once off.
+      await page.eval(`(() => {
+        const sw = document.querySelector('#mark-switch');
+        const dots = [...sw.querySelectorAll('.lit > *')];
+        const op = (el) => Number(getComputedStyle(el).opacity);
+        const look = () => dots.map((d) => op(d) * op(d.parentNode));
+        const r = (window.__dark = { dots: dots.length, before: look(), most: null, last: null, frames: 0 });
+        const tick = () => {
+          const now = look();
+          if (sw.dataset.state === 'connecting') r.before = now;
+          else if (sw.dataset.state === 'disconnected' && r.before) {
+            r.most = r.most ? r.most.map((m, i) => Math.max(m, now[i])) : now;
+            r.last = now;
+            r.frames++;
+          }
+          if (r.frames < 40) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      })()`);
+      c.down = false;
+      await page.waitFor(`window.__dark.frames >= 40`, 20000);
+      const dark = await page.eval(`window.__dark`);
+      check(dark.dots === 121, `the triangles' 120 lit dots and the node's (${dark.dots})`);
+      check(dark.before.some((v) => v > 0.3), `the sweep lit some of them (${Math.max(...dark.before).toFixed(2)})`);
+      const brighter = dark.most.map((m, i) => m - dark.before[i]).filter((d) => d > 0.01);
+      check(brighter.length === 0, `no lit dot gets brighter on the way to off (${brighter.length} did, by up to ${Math.max(0, ...brighter).toFixed(2)})`);
+      check(dark.last.every((v) => v === 0), `off: none lit (${Math.max(...dark.last)})`);
+      const errors = page.errors().filter((e) => !/Failed to load resource/.test(e.text)); // the stream ChimeraLink dropped
+      check(errors.length === 0, `no console errors (${JSON.stringify(errors)})`);
+    });
+
     await scenario('device-rows-are-drop-targets', async (ctx) => {
       const { check } = ctx;
       const OFF_ID = 'c3'.repeat(32);

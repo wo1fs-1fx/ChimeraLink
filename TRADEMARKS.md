@@ -13,8 +13,9 @@ of your own and replace the icons and the mark. `scripts/make-icons.swift` draws
 icons, and the files it writes are in `assets/icons/`, `internal/tray/icons/`,
 `internal/platform/icons/`, `macos/Resources/` and `web/static/favicon.png`. The mark is
 also drawn inline in three places: `web/static/index.html` (the ChimeraLink window),
-`web/static/lib.js` (the notice page a closed window leaves behind, and its tab icon) and
-`internal/app/share.go` (the download page that other computers open).
+`web/static/lib.js` (its rows of LED dots, which the window's receive switch and welcome
+sheet are drawn from, and the notice page a closed window leaves behind, with its tab icon)
+and `internal/app/share.go` (the download page that other computers open).
 
 **The font keeps its own license.** The Archivo font that the interface uses is under
 the SIL Open Font License 1.1 ([web/static/fonts/OFL.txt](web/static/fonts/OFL.txt)), not

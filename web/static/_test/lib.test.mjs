@@ -6,18 +6,30 @@
 
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { test } from 'node:test';
 
 import {
+  MARK_DEFS,
+  MARK_HEIGHT,
+  MARK_ROWS,
+  MARK_SHAPES,
+  MARK_SVG,
+  MARK_WIDTH,
   MAX_WINDOW_MANIFEST_BYTES,
   WINDOW_CHANNEL,
   cleanLabel,
+  dotDepth,
+  dotsPath,
+  dotTurn,
   escapeHTML,
   hmacSha256Hex,
   isNewerClaim,
   isStaleSnapshot,
   itemCount,
   itemsTitle,
+  ledPanel,
+  markDots,
   pagePort,
   parseHash,
   peerStatus,
@@ -261,16 +273,23 @@ test('standalonePage: the notice alone, loading nothing, with no secrets in it',
     ['data:image/svg+xml,'],
     `only the inline tab icon (${hrefs.map((h) => h.slice(0, 40)).join(', ')})`,
   );
-  assert.equal(/@import|url\((?!#|%23)/i.test(page), false, 'no style loads anything (url() only for the logo gradient)');
+  assert.equal(/@import|url\((?!#|%23)/i.test(page), false, 'no style loads anything (url() only for the mark\'s gradient and glow)');
   assert.equal((page.match(/<script/g) ?? []).length, 1, 'one inline script');
   // Dark only, like the app (Chimera's graphite): the notice's colours whatever the system scheme.
   assert.match(page, /<meta name="color-scheme" content="dark">/);
   assert.match(page, /:root \{\s*color-scheme: dark;\s*--bg: #1b1e21;\s*--panel: #22262a;[^}]*--text: #dadde0;\s*--text-2: #8f969d;/);
   assert.equal(/prefers-color-scheme|light dark/.test(page), false, 'no light variant to fall back to');
-  // The mark (three metal triangles and the link node), drawn inline: no <use>, nothing to load.
-  assert.ok(page.includes('<svg class="logo" viewBox="90 130 820 620" aria-hidden="true" focusable="false">'));
-  assert.equal((page.match(/<polygon /g) ?? []).length, 3, 'the three triangles');
-  assert.ok(page.includes('<circle cx="499.5" cy="540.5" r="36" fill="url(#n)"/>'), 'the link node');
+  // The still mark (the triangles' dots and the link node), drawn inline: no <use>, nothing
+  // to load. The tab icon is the same mark in the middle of a dark square (the page's
+  // background), so it shows on a tab strip of any colour.
+  assert.ok(page.includes(`<svg class="logo" viewBox="0 0 18 14" aria-hidden="true" focusable="false">${MARK_SVG}</svg>`));
+  const icon = decodeURIComponent(page.match(/<link rel="icon" href="data:image\/svg\+xml,([^"]*)">/)[1].replaceAll('&#39;', "'"));
+  assert.equal(
+    icon,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -3 20 20"><rect x="-1" y="-3" width="20" height="20" rx="4" fill="#1b1e21"/>${MARK_SVG}</svg>`,
+    'the tab icon',
+  );
+  assert.match(page, /\.logo \{[^}]*width: 72px; height: 56px;/, 'the mark at 4 px a block, like the notice');
   assert.equal(/<use\b/.test(page), false);
   // It closes itself when a newer window claims the windows' channel, like app.js does.
   assert.equal(WINDOW_CHANNEL, 'chimeralink.windows');
@@ -279,6 +298,143 @@ test('standalonePage: the notice alone, loading nothing, with no secrets in it',
   // Only the two texts given go in: nothing that looks like a token or a launch code.
   assert.equal(/[0-9a-f]{32}/i.test(page), false, 'no token-like hex');
   assert.equal(/token|code=|sessionStorage|localStorage|fetch\(|XMLHttpRequest|serviceWorker/i.test(page), false);
+});
+
+// ---------------------------------------------------------------------------
+// The mark
+// ---------------------------------------------------------------------------
+
+const readRepo = (file) => fs.readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+
+test('markDots: three triangles of 40 dots, one block apart, and the 2 x 2 node between their tips', () => {
+  assert.equal(MARK_ROWS.length, MARK_HEIGHT);
+  assert.ok(MARK_ROWS.every((row) => row.length === MARK_WIDTH && /^[.#o]+$/.test(row)));
+  const dots = markDots();
+  const of = (part) => dots.filter((d) => d.part === part);
+  for (const part of ['top', 'left', 'right']) assert.equal(of(part).length, 40, part);
+  assert.deepEqual(of('node').map(({ x, y }) => [x, y]), [[8, 8], [9, 8], [8, 9], [9, 9]]);
+  assert.equal(dots.length, 124);
+  // The top triangle is rows 0 to 6 of columns 5 to 12; the left and right ones start at row 6.
+  assert.ok(of('top').every(({ x, y }) => y <= 6 && x >= 5 && x <= 12));
+  assert.ok(of('left').every(({ x, y }) => y >= 6 && x <= 6));
+  assert.ok(of('right').every(({ x, y }) => y >= 6 && x >= 11));
+  // Symmetric: the right triangle mirrors the left one, the top one mirrors itself.
+  const mirrored = (list) => new Set(list.map(({ x, y }) => `${MARK_WIDTH - 1 - x},${y}`));
+  const keys = (list) => new Set(list.map(({ x, y }) => `${x},${y}`));
+  assert.deepEqual(keys(of('right')), mirrored(of('left')));
+  assert.deepEqual(keys(of('top')), mirrored(of('top')));
+});
+
+test('the app icons draw the same mark: ledMark in scripts/make-icons.swift', () => {
+  const swift = readRepo('scripts/make-icons.swift');
+  const block = swift.match(/\nlet ledMark = BlockMark\(\[\n([\s\S]*?)\n\]\)/);
+  assert.ok(block, 'ledMark in make-icons.swift');
+  assert.deepEqual([...block[1].matchAll(/^ {4}"([.#o]+)",$/gm)].map((m) => m[1]), [...MARK_ROWS]);
+});
+
+test('dotDepth and dotTurn: from a triangle\'s base to its tip, and clockwise round the node', () => {
+  const dots = markDots();
+  const of = (part) => dots.filter((d) => d.part === part);
+  const at = (list, depth) => list.filter((d) => dotDepth(d) === depth).map(({ x, y }) => [x, y]);
+  assert.deepEqual(at(of('top'), 0), [[6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0]]);
+  assert.deepEqual(at(of('top'), 1), [[8, 6], [9, 6]]);
+  assert.deepEqual(at(of('left'), 0), [[0, 7], [0, 8], [0, 9], [0, 10], [0, 11], [0, 12]]);
+  assert.deepEqual(at(of('left'), 1), [[6, 9], [6, 10]]);
+  assert.deepEqual(at(of('right'), 0), [[17, 7], [17, 8], [17, 9], [17, 10], [17, 11], [17, 12]]);
+  assert.deepEqual(at(of('right'), 1), [[11, 9], [11, 10]]);
+  assert.ok(dots.every((d) => dotDepth(d) >= 0 && dotDepth(d) <= 1));
+  // A turn starts straight up from the node's centre (9, 9) and goes clockwise.
+  assert.equal(dotTurn({ x: 8.5, y: 0 }), 0);
+  assert.equal(dotTurn({ x: 17, y: 8.5 }), 0.25);
+  assert.equal(dotTurn({ x: 8.5, y: 13 }), 0.5);
+  assert.equal(dotTurn({ x: 0, y: 8.5 }), 0.75);
+  assert.ok(of('right').every((d) => dotTurn(d) > 0 && dotTurn(d) < 0.5));
+  assert.ok(of('left').every((d) => dotTurn(d) > 0.5 && dotTurn(d) < 1));
+  assert.ok(of('top').every((d) => dotTurn(d) < 0.1 || dotTurn(d) > 0.9));
+  assert.equal(dotsPath([{ x: 1, y: 2 }, { x: 0, y: 0 }], 3, 4), 'M4.5 6.5h0M3.5 4.5h0');
+});
+
+test('the still mark: the same markup in the window, on the download page and on the page a closed window leaves', () => {
+  const index = readRepo('web/static/index.html');
+  const share = readRepo('internal/app/share.go');
+  const page = standalonePage('ChimeraLink has quit', 'You can close this window.');
+  assert.equal(MARK_SVG, `<defs>${MARK_DEFS}</defs>${MARK_SHAPES}`);
+  // The window holds its two parts apart: the paints in the sprite's <defs> (the receive
+  // switch and the welcome sheet paint with them too), the dots as #mark.
+  assert.ok(index.includes(`\n  <defs>${MARK_DEFS}</defs>\n`), 'index.html: the paints');
+  assert.ok(index.includes(`<symbol id="mark" viewBox="0 0 18 14">${MARK_SHAPES}</symbol>`), 'index.html #mark');
+  assert.ok(share.includes(`<svg class="mark" viewBox="0 0 18 14" aria-hidden="true" focusable="false">${MARK_SVG}</svg>`), 'the download page');
+  assert.ok(page.includes(`viewBox="0 0 18 14" aria-hidden="true" focusable="false">${MARK_SVG}</svg>`), 'the standalone page');
+  // No paint in a <symbol> of the window: a browser may hide what is in a symbol wherever
+  // no <use> draws it, and a hidden gradient or filter paints nothing.
+  const symbols = [...index.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<symbol\b[^>]*>([\s\S]*?)<\/symbol>/g)].map((m) => m[1]);
+  assert.ok(symbols.length > 1);
+  for (const s of symbols) assert.equal(/<(linearGradient|radialGradient|pattern|filter|clipPath|mask)\b/.test(s), false, s.slice(0, 80));
+  // The window's header and notice draw #mark.
+  for (const cls of ['brand-mark', 'notice-mark']) {
+    assert.ok(index.includes(`<svg class="${cls}" viewBox="0 0 18 14" aria-hidden="true" focusable="false"><use href="#mark"/></svg>`), cls);
+  }
+  // Its ids are used once in each page: nothing there clashes with them.
+  for (const [where, text] of [['index.html', index], ['share.go', share], ['the standalone page', page]]) {
+    for (const id of ['mark-lit', 'mark-glow']) assert.equal(text.split(`id="${id}"`).length, 2, `${id} in ${where}`);
+  }
+  // The triangles' 120 dots (circles of radius 0.39, one gradient from the top left), the
+  // node's 4 in ice, each with its glow (not the group: WebKit would draw only the first
+  // dot); no unlit dots, nothing that runs or loads.
+  const groups = [...MARK_SHAPES.matchAll(/<g ([^>]*)>(.*?)<\/g>/g)];
+  assert.equal(groups.map((m) => m[0]).join(''), MARK_SHAPES, 'two groups, nothing else');
+  assert.deepEqual(groups.map((m) => m[1]), ['fill="url(#mark-lit)"', 'fill="#8ecde6"']);
+  const drawn = (circles, attrs = '') => {
+    const each = new RegExp(`<circle cx="([\\d.]+)" cy="([\\d.]+)" r="\\.39"${attrs}/>`, 'g');
+    return circles.replace(each, '$1,$2 ').trim().split(' ');
+  };
+  const centres = (dots) => dots.map(({ x, y }) => `${x + 0.5},${y + 0.5}`);
+  const dots = markDots();
+  assert.deepEqual(drawn(groups[0][2]), centres(dots.filter((d) => d.part !== 'node')));
+  assert.equal(drawn(groups[0][2]).length, 120);
+  assert.deepEqual(drawn(groups[1][2], ' filter="url\\(#mark-glow\\)"'), ['8.5,8.5', '9.5,8.5', '8.5,9.5', '9.5,9.5']);
+  assert.ok(MARK_DEFS.startsWith('<linearGradient id="mark-lit" gradientUnits="userSpaceOnUse" x1="2.823" y1="3.481" x2="13.149" y2="16.217">'));
+  assert.deepEqual(
+    [...MARK_SVG.matchAll(/<stop offset="([^"]+)" stop-color="([^"]+)"\/>/g)].map((m) => `${m[1]} ${m[2]}`),
+    ['0 #e6e8eb', '.25 #d4d6d9', '.5 #bfc2c5', '.75 #a7abaf', '1 #898e93'],
+  );
+  assert.equal(/<script|<use|<image|href=|\son\w+=/i.test(MARK_SVG), false);
+  // The glow (the node's dots blurred, 0.45 blocks) is not clipped: three blurs past the dots.
+  const region = MARK_SVG.match(/<filter id="mark-glow" filterUnits="userSpaceOnUse" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)">/).slice(1).map(Number);
+  assert.ok(MARK_SVG.includes('<feGaussianBlur stdDeviation=".45"/>'));
+  const [lo, hi] = [8.5 - 0.39 - 3 * 0.45, 9.5 + 0.39 + 3 * 0.45];
+  assert.ok(region[0] <= lo && region[1] <= lo && region[0] + region[2] >= hi && region[1] + region[3] >= hi, `filter region ${region}`);
+  // Every box it is drawn in keeps its 9:7.
+  const style = readRepo('web/static/style.css');
+  const boxes = [
+    ...[...style.matchAll(/\.(?:brand|notice|setup)-mark \{ width: (\d+)px; height: (\d+)px;/g)],
+    ...[...share.matchAll(/\.mark \{ display: block; width: (\d+)px; height: (\d+)px;/g)],
+    ...[...page.matchAll(/\.logo \{ display: block; width: (\d+)px; height: (\d+)px;/g)],
+  ].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.ok(boxes.length >= 7, `boxes found: ${JSON.stringify(boxes)}`);
+  for (const [w, h] of boxes) assert.equal(w * 7, h * 9, `${w} x ${h}`);
+});
+
+test('ledPanel: the switch\'s round panel, the mark in its middle with unlit dots all round it', () => {
+  const { size, blocks, markX, markY } = ledPanel();
+  assert.equal(size, 26);
+  assert.deepEqual([markX, markY], [4, 6]);
+  const on = new Set(blocks.map(({ x, y }) => `${x},${y}`));
+  assert.equal(on.size, blocks.length);
+  // Every dot, even a lit one (radius 0.39), is whole inside the round well.
+  for (const { x, y } of blocks) assert.ok(Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) + 0.39 <= size / 2, `${x},${y}`);
+  // The mark and a ring of blocks round it are on the panel.
+  for (let y = -1; y <= MARK_HEIGHT; y++) {
+    for (let x = -1; x <= MARK_WIDTH; x++) assert.ok(on.has(`${markX + x},${markY + y}`), `${x},${y} of the mark`);
+  }
+  // Off, the triangles a block further out still land on the panel's dots.
+  const apart = { top: [0, -1], left: [-1, 0], right: [1, 0] };
+  for (const d of markDots().filter((d) => d.part !== 'node')) {
+    const [dx, dy] = apart[d.part];
+    assert.ok(on.has(`${markX + d.x + dx},${markY + d.y + dy}`), `${d.part} ${d.x},${d.y}`);
+  }
+  // Round: the same mirrored either way.
+  for (const { x, y } of blocks) assert.ok(on.has(`${size - 1 - x},${y}`) && on.has(`${x},${size - 1 - y}`) && on.has(`${y},${x}`));
 });
 
 test('standalonePage: untrusted-looking texts stay text', () => {

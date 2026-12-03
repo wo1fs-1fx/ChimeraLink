@@ -34,6 +34,9 @@ import {
   countEntries,
   countLabel,
   dirNode,
+  dotDepth,
+  dotsPath,
+  dotTurn,
   fileNode,
   flattenRoots,
   formatBytes,
@@ -49,6 +52,8 @@ import {
   isTerminal,
   itemCount,
   itemDetail,
+  ledPanel,
+  markDots,
   normalizePlatform,
   pagePort,
   parseHash,
@@ -4295,12 +4300,57 @@ function tick() {
   invalidate('activity', 'share'); // relative times and the share expiry
 }
 
+// ----------------------------------------------------------------- the marks
+
+/**
+ * Draws the LED marks of the receive switch and of the welcome sheet from the mark's rows
+ * (lib.js), once. The switch is a round panel of unlit dots with the mark on it: each
+ * triangle's dots switched off (.dim) under its lit dots (.lit), and the node's dim dots
+ * under its lit ones and their glow. Every lit dot of a triangle is an element of its own
+ * with two numbers style.css animates it by: --turn, where it lies around the node, and
+ * --depth, how far it is from its triangle's base. In the welcome sheet the triangles and
+ * the node are a path each (they gather in).
+ */
+function drawMarks() {
+  const dots = markDots();
+  const partOf = (part) => dots.filter((d) => d.part === part);
+  const dotsEl = (list, attrs) => svgEl('path', { ...attrs, d: dotsPath(list) });
+
+  const panel = ledPanel();
+  const led = $('#mark-switch .led');
+  led.setAttribute('viewBox', `0 0 ${panel.size} ${panel.size}`);
+  const mark = svgEl('g', { transform: `translate(${panel.markX} ${panel.markY})` });
+  for (const part of ['top', 'left', 'right']) {
+    const lit = svgEl('g', { class: 'lit' });
+    for (const d of partOf(part)) {
+      const dot = svgEl('circle', { cx: d.x + 0.5, cy: d.y + 0.5, r: 0.39 });
+      dot.style.setProperty('--turn', dotTurn(d).toFixed(3));
+      dot.style.setProperty('--depth', dotDepth(d).toFixed(3));
+      lit.append(dot);
+    }
+    const tri = svgEl('g', { class: `tri tri-${part}` });
+    tri.append(dotsEl(partOf(part), { class: 'dim' }), lit);
+    mark.append(tri);
+  }
+  const nodeLit = svgEl('g', { class: 'lit' });
+  nodeLit.append(dotsEl(partOf('node'), { filter: 'url(#mark-glow)' }));
+  const node = svgEl('g', { class: 'node' });
+  node.append(dotsEl(partOf('node'), { class: 'dim' }), nodeLit);
+  mark.append(node);
+  led.append(dotsEl(panel.blocks, { class: 'off' }), mark);
+
+  const setup = $('.setup-mark');
+  for (const part of ['top', 'left', 'right']) setup.append(dotsEl(partOf(part), { class: `s-${part}` }));
+  setup.append(dotsEl(partOf('node'), { class: 's-node', filter: 'url(#mark-glow)' }));
+}
+
 // --------------------------------------------------------------------- boot
 
 function boot() {
   if (bridge) document.documentElement.classList.add('shell-mac');
   const info = parseHash(location.hash);
   demoMode = info.demo;
+  drawMarks();
   wireMain();
   wireReconnecting();
   wireDialogs();

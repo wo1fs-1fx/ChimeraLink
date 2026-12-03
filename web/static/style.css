@@ -125,7 +125,7 @@ background:var(--chi-c,currentColor);-webkit-mask:var(--chi-m) 0 0/auto 100% no-
   -webkit-user-select: none; user-select: none;
 }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.brand-mark { width: 27px; height: 21px; overflow: visible; flex: none; }
+.brand-mark { width: 36px; height: 28px; overflow: visible; flex: none; } /* 2 px a block: whole device pixels at 1x and 2x */
 .brand-name { font-size: 16px; font-weight: 600; font-stretch: 125%; letter-spacing: .01em; white-space: nowrap; }
 .brand-link { color: var(--ice); }
 .brand-ver { align-self: flex-end; margin: 0 0 3px -3px; color: var(--lead); font-size: 11px; white-space: nowrap; }
@@ -337,7 +337,11 @@ input[type="radio"]:checked::after { background: var(--ice); }
 .self-addr .sep { color: var(--lead); }
 .self-addr:empty { display: none; }
 
-/* ---------- the switch: the mark (Chimera's .mark-switch, plus the link node) ---------- */
+/* ---------- the switch: the mark (Chimera's .mark-switch, plus the link node) ----------
+   An LED panel that app.js drawMarks draws: unlit dots over the whole round well, each
+   triangle's dots switched off (.dim) under their lit copies (.lit), the node's the same,
+   its lit dots with their glow. Like the 8-bit mark, the triangles move a whole block at a
+   time. */
 .mark-switch {
   position: relative; width: 172px; height: 172px; padding: 0; border: 0; border-radius: 50%;
   background: none; cursor: pointer; flex: none;
@@ -348,49 +352,75 @@ input[type="radio"]:checked::after { background: var(--ice); }
   background: radial-gradient(circle at 50% 36%, #25292d 0%, #191c1f 58%, #131517 100%);
   box-shadow: inset 0 4px 12px rgba(0, 0, 0, .75), inset 0 -1px 0 rgba(255, 255, 255, .04), 0 1px 0 rgba(255, 255, 255, .06);
 }
-.mark-switch svg { position: absolute; inset: 26px; width: calc(100% - 52px); height: calc(100% - 52px); overflow: visible; }
+.mark-switch .led { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .mark-switch .ring {
   position: absolute; inset: -6px; border-radius: 50%;
   border: 2px solid #2b3035;
   transition: border-color .5s ease, box-shadow .5s ease;
 }
 .mark-switch:hover .ring { border-color: #3b4148; }
-.tri { transition: transform .75s cubic-bezier(.2, .8, .2, 1); }
-.tri .dim { fill: url(#g-dim); stroke: url(#g-dim); stroke-width: 133; stroke-linejoin: round; }
-.tri .lit { fill: url(#g-metal); stroke: url(#g-metal); stroke-width: 133; stroke-linejoin: round; opacity: 0; transition: opacity .6s ease; }
-.mark-switch .node-off { fill: #3a3f45; }
-.mark-switch .node-on { fill: url(#g-ice); opacity: 0; transition: opacity .6s ease; }
+.mark-switch .led path { fill: none; stroke-width: .78; stroke-linecap: round; }
+.mark-switch .led .off { stroke: #30353b; stroke-width: .5; }
+.mark-switch .tri .dim { stroke: #4a5057; }
+.mark-switch .node .dim { stroke: #30353b; }
+.mark-switch .tri .lit { fill: url(#mark-lit); }
+.mark-switch .node .lit path { stroke: #8ecde6; }
+.mark-switch .tri { transition: transform .3s steps(1); }
+/* The lit dots go on and off one by one, in steps, and a state dims a whole triangle or
+   the node on its .lit. They are off unless a state lights them, so a state that only
+   animates them (connecting) leaves nothing lit behind when it ends. */
+.mark-switch .lit,
+.mark-switch .lit > * { transition: opacity .3s steps(3); }
+.mark-switch .lit > * { opacity: 0; }
 
-.mark-switch[data-state="disconnected"] .tri-top   { transform: translate(0, -60px); }
-.mark-switch[data-state="disconnected"] .tri-left  { transform: translate(-57px, 19px); }
-.mark-switch[data-state="disconnected"] .tri-right { transform: translate(57px, 19px); }
+/* off: the triangles a block apart, all dim */
+.mark-switch[data-state="disconnected"] .tri-top   { transform: translate(0, -1px); }
+.mark-switch[data-state="disconnected"] .tri-left  { transform: translate(-1px, 0); }
+.mark-switch[data-state="disconnected"] .tri-right { transform: translate(1px, 0); }
 
-.mark-switch[data-state="connecting"] .tri-top   { transform: translate(0, -26px); }
-.mark-switch[data-state="connecting"] .tri-left  { transform: translate(-25px, 8px); }
-.mark-switch[data-state="connecting"] .tri-right { transform: translate(25px, 8px); }
-.mark-switch[data-state="connecting"] .lit,
-.mark-switch[data-state="connecting"] .node-on { opacity: .45; }
+/* connecting: dim, and a sweep goes round the node clockwise (a dot lights up as it passes:
+   its delay is where it lies around the node, --turn); the node blinks slowly */
+.mark-switch[data-state="connecting"] .tri .lit circle { animation: led-sweep 1.5s linear infinite; animation-delay: calc(var(--turn) * 1.5s - 1.5s); }
+.mark-switch[data-state="connecting"] .node .lit path { animation: led-blink 2.4s steps(1) infinite; }
 .mark-switch[data-state="connecting"] .ring { border-color: transparent; border-top-color: var(--ice); animation: spin 1s linear infinite; }
 
-.mark-switch[data-state="connected"] .lit,
-.mark-switch[data-state="trusted"] .lit,
-.mark-switch[data-state="busy"] .lit,
-.mark-switch[data-state="connected"] .node-on,
-.mark-switch[data-state="trusted"] .node-on,
-.mark-switch[data-state="busy"] .node-on { opacity: 1; }
+/* receiving, a transfer running, or one finishing: lit */
+.mark-switch[data-state="connected"] .lit > *,
+.mark-switch[data-state="trusted"] .lit > *,
+.mark-switch[data-state="busy"] .lit > *,
+.mark-switch[data-state="draining"] .lit > * { opacity: 1; }
 .mark-switch[data-state="connected"] .ring,
 .mark-switch[data-state="busy"] .ring { border-color: rgba(147, 212, 238, .75); box-shadow: 0 0 16px rgba(147, 212, 238, .28), inset 0 0 10px rgba(147, 212, 238, .12); }
 .mark-switch[data-state="trusted"] .ring { border-color: rgba(147, 212, 238, .42); }
 .mark-switch[data-state="busy"] .ring { animation: breathe 2.4s ease-in-out infinite; }
 
-/* Chimera's in-between state: receiving is off, but a transfer still runs to the end. */
-.mark-switch[data-state="draining"] .tri-top   { transform: translate(0, -20px); }
-.mark-switch[data-state="draining"] .tri-left  { transform: translate(-19px, 6px); }
-.mark-switch[data-state="draining"] .tri-right { transform: translate(19px, 6px); }
-.mark-switch[data-state="draining"] .lit { opacity: .7; }
-.mark-switch[data-state="draining"] .node-on { opacity: .5; }
+/* A transfer running: light runs along each triangle from its base to its tip (a dot's
+   delay is how far it is from the base, --depth), and the node pulses as it arrives;
+   in between, the mark stays lit. */
+.mark-switch[data-state="busy"] .tri .lit circle { animation: led-lend 1.2s linear infinite; animation-delay: calc(var(--depth) * .72s - 1.2s); }
+.mark-switch[data-state="busy"] .node .lit path { animation: led-pulse 1.2s ease-out infinite; animation-delay: -.42s; }
+
+/* Chimera's in-between state: receiving is off, but a transfer still runs to the end. Like
+   a transfer running, slower and dimmer. */
+.mark-switch[data-state="draining"] .tri .lit { opacity: .7; }
+.mark-switch[data-state="draining"] .node .lit { opacity: .5; }
+.mark-switch[data-state="draining"] .tri .lit circle { animation: led-lend 2s linear infinite; animation-delay: calc(var(--depth) * 1.2s - 2s); }
+.mark-switch[data-state="draining"] .node .lit path { animation: led-pulse 2s ease-out infinite; animation-delay: -.7s; }
 .mark-switch[data-state="draining"] .ring { border-color: rgba(226, 176, 98, .8); box-shadow: 0 0 14px rgba(226, 176, 98, .22); animation: breathe-amber 1.6s ease-in-out infinite; }
 
+/* Without motion: connecting half lights the dots and the node; a transfer lights the
+   triangles from dim at their bases to full at their tips, towards the node. */
+@media (prefers-reduced-motion: reduce) {
+  .mark-switch[data-state="connecting"] .tri .lit circle { opacity: .3; }
+  .mark-switch[data-state="connecting"] .node .lit path { opacity: .5; }
+  .mark-switch[data-state="busy"] .tri .lit circle,
+  .mark-switch[data-state="draining"] .tri .lit circle { opacity: calc(.3 + .7 * var(--depth)); }
+}
+
+@keyframes led-sweep { 0% { opacity: .9; } 40%, 100% { opacity: 0; } }
+@keyframes led-blink { 0% { opacity: .9; } 50%, 100% { opacity: 0; } }
+@keyframes led-lend { 0% { opacity: 1; } 40%, 100% { opacity: .8; } }
+@keyframes led-pulse { 0% { opacity: 1; } 70%, 100% { opacity: .7; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes breathe { 50% { box-shadow: 0 0 26px rgba(147, 212, 238, .42), inset 0 0 14px rgba(147, 212, 238, .18); } }
 @keyframes breathe-amber { 50% { box-shadow: 0 0 22px rgba(226, 176, 98, .36); } }
@@ -688,15 +718,16 @@ html.shell-mac .dialog { inset: 36px 0 24px; max-height: calc(100vh - 60px); }
 .cmd-text { flex: 1; min-width: 0; color: var(--silver); font-size: 12px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .howto-note { display: block; color: var(--lead); font-size: 12px; }
 
-/* first run: Chimera's setup card, the mark gathering in */
+/* first run: Chimera's setup card, the mark gathering in: the triangles step in from two
+   blocks out, then the node lights (app.js drawMarks draws it) */
 .setup-card { width: min(540px, calc(100vw - 32px)); padding: 30px 32px; }
-.setup-mark { width: 74px; height: 56px; overflow: visible; display: block; margin-bottom: 18px; }
-.setup-mark g g { animation: gather 1.1s cubic-bezier(.2, .8, .2, 1) both; }
-.setup-mark .s-top { --dx: 0px; --dy: -70px; }
-.setup-mark .s-left { --dx: -66px; --dy: 22px; }
-.setup-mark .s-right { --dx: 66px; --dy: 22px; }
-.setup-mark .s-node { animation: node-in .5s steps(4) .8s both; }
-@keyframes gather { from { transform: translate(var(--dx), var(--dy)); opacity: .3; } }
+.setup-mark { width: 72px; height: 56px; overflow: visible; display: block; margin-bottom: 18px; }
+.setup-mark path { fill: none; stroke: url(#mark-lit); stroke-width: .78; stroke-linecap: round; animation: gather .6s steps(2) both; }
+.setup-mark .s-top { --dx: 0px; --dy: -2px; }
+.setup-mark .s-left { --dx: -2px; --dy: 0px; }
+.setup-mark .s-right { --dx: 2px; --dy: 0px; }
+.setup-mark .s-node { stroke: #8ecde6; animation: node-in .4s steps(2) .6s both; }
+@keyframes gather { from { transform: translate(var(--dx), var(--dy)); opacity: .4; } }
 @keyframes node-in { from { opacity: 0; } }
 .setup-title { margin: 0 0 6px; font-size: 28px; font-weight: 560; font-stretch: 125%; line-height: 1.1; text-wrap: balance; }
 .setup-text { color: var(--pewter); margin: 0 0 8px; text-wrap: pretty; }
@@ -723,7 +754,7 @@ html.shell-mac .dialog { inset: 36px 0 24px; max-height: calc(100vh - 60px); }
   border: 1px solid var(--edge);
   box-shadow: inset 0 1px 0 var(--bevel), 0 30px 80px rgba(0, 0, 0, .6);
 }
-.notice-mark { width: 74px; height: 56px; overflow: visible; display: block; margin-bottom: 18px; }
+.notice-mark { width: 72px; height: 56px; overflow: visible; display: block; margin-bottom: 18px; }
 .notice-card h2 { font-size: 21px; font-weight: 560; font-stretch: 118%; line-height: 1.2; color: var(--silver); text-wrap: balance; }
 .notice-card p { margin-top: 8px; color: var(--pewter); text-wrap: pretty; }
 .notice-buttons { display: flex; gap: 10px; margin-top: 22px; }
@@ -782,7 +813,6 @@ html.reconnecting #staged-bar .btn { opacity: 1; /* the bar is dimmed as a whole
 @media (max-width: 1120px) {
   .deck { grid-template-columns: 150px minmax(0, 1fr) 244px; gap: 24px; padding: 24px 26px; }
   .mark-switch { width: 150px; height: 150px; }
-  .mark-switch svg { inset: 22px; width: calc(100% - 44px); height: calc(100% - 44px); }
   .unit { grid-template-columns: 12px 24px minmax(140px, 1.25fr) minmax(130px, 1fr) minmax(112px, .9fr) 88px; }
 }
 /* The minimum window (760 x 540) and short ones: tighter, so the devices (or the empty box)
@@ -819,7 +849,7 @@ html.reconnecting #staged-bar .btn { opacity: 1; /* the bar is dimmed as a whole
   html.shell-mac .bar { height: auto; padding: 0 16px 8px; }
   html.shell-mac .brand, html.shell-mac .bar-status { height: 28px; }
   html.shell-mac .brand { padding-left: 62px; } /* with the bar's 16 px: 78 px from the window's edge */
-  html.shell-mac .brand-mark { width: 22px; height: 17px; } /* clear of the window's top edge */
+  html.shell-mac .brand-mark { width: 18px; height: 14px; } /* clear of the window's top edge */
   .main { padding-left: 16px; padding-right: 16px; }
   /* the deck: the switch keeps its 150 px; "This device" becomes one line; the receive
      mode and Choose files…/folder… share a row */
@@ -863,7 +893,7 @@ html.reconnecting #staged-bar .btn { opacity: 1; /* the bar is dimmed as a whole
 /* short windows: the dialogs (the welcome above all) still fit without scrolling */
 @media (max-height: 600px) {
   .dialog { padding-top: 24px; padding-bottom: 24px; }
-  .setup-mark { width: 56px; height: 42px; margin-bottom: 12px; }
+  .setup-mark { width: 54px; height: 42px; margin-bottom: 12px; }
   .setup-title { font-size: 24px; }
   .setup-buttons, .dialog-buttons { margin-top: 18px; }
 }
