@@ -3,8 +3,8 @@ package version
 
 // Version is overridden at build time:
 //
-//	go build -ldflags "-X chimeralink/internal/version.Version=1.0.0"
-var Version = "1.0.0-dev"
+//	go build -ldflags "-X chimeralink/internal/version.Version=1.0.1"
+var Version = "1.0.1-dev"
 
 // Commit is optionally set at build time (short git hash).
 var Commit = ""
