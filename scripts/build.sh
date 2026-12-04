@@ -510,7 +510,13 @@ build_mac_app() {
 
 	step "Zipping ChimeraLink.app"
 	run rm -f "$OUT/ChimeraLink-macOS.zip"
-	run ditto -c -k --keepParent "$OUT/ChimeraLink.app" "$OUT/ChimeraLink-macOS.zip"
+	# The zip is published, so it holds the app and nothing about this Mac:
+	# --norsrc --noextattr --noacl leave out the "._" entries that would carry this
+	# Mac's extended attributes (com.apple.provenance and the like) and ACLs (the code
+	# signature lives inside the bundle, not in attributes), and TZ=UTC writes the
+	# entries' DOS times in UTC, so they don't reveal this Mac's time zone next to the
+	# UTC times ditto also stores.
+	run env TZ=UTC ditto -c -k --norsrc --noextattr --noacl --keepParent "$OUT/ChimeraLink.app" "$OUT/ChimeraLink-macOS.zip"
 }
 
 copy_install_scripts() {

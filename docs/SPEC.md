@@ -1317,9 +1317,12 @@ build.sh builds the Mac app (+zip) and Linux x64/arm64 by default; Windows only 
 when LICENSE or THIRD_PARTY_NOTICES.md is missing, copies both into the output folder and
 lists them in SHA256SUMS.txt after the install scripts (`shasum -a 256 -c` on a computer
 that holds only some of the files needs `--ignore-missing`). build-macos-app.sh puts them
-into the app (§5). README/TROUBLESHOOTING are Mac + Ubuntu first; Windows is a short
-"untested" appendix. The share page lists Linux first and links the license files when
-they sit next to the builds (§4.4).
+into the app (§5). The app is zipped with
+`TZ=UTC ditto -c -k --norsrc --noextattr --noacl --keepParent`, so the published zip
+carries none of the build Mac's extended attributes (no `._` entries) and its DOS times
+are UTC, which keeps the build Mac's time zone out of it. README/TROUBLESHOOTING are Mac +
+Ubuntu first; Windows is a short "untested" appendix. The share page lists Linux first and
+links the license files when they sit next to the builds (§4.4).
 
 install-macos.sh installs the first of: `ChimeraLink-macOS.zip` next to the script, the
 repository's `dist/ChimeraLink.app` (`<script dir>/../dist`), `ChimeraLink.app` next to

@@ -144,13 +144,20 @@ func quarantined(t *testing.T, root string) []string {
 	return out
 }
 
+// releaseZipFlags are the ditto options scripts/build.sh zips the app with (with
+// TZ=UTC): no "._" entries with the Mac's extended attributes or ACLs
+// (TestReleaseZipCarriesNothingAboutThisMac).
+var releaseZipFlags = []string{"-c", "-k", "--norsrc", "--noextattr", "--noacl", "--keepParent"}
+
 // zipApp zips app the way scripts/build.sh does.
 func zipApp(t *testing.T, app, zip string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(zip), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("/usr/bin/ditto", "-c", "-k", "--keepParent", app, zip).CombinedOutput(); err != nil {
+	cmd := exec.Command("/usr/bin/ditto", append(slices.Clone(releaseZipFlags), app, zip)...)
+	cmd.Env = append(os.Environ(), "TZ=UTC")
+	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("ditto: %v: %s", err, out)
 	}
 }
