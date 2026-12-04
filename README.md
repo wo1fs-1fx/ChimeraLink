@@ -6,7 +6,7 @@
 
 <p align="center"><strong>AirDrop-style sharing between Macs and Linux computers, over your own network.</strong></p>
 
-ChimeraLink is part of the Chimera family of apps, by the author of
+ChimeraLink is part of the Chimera family of apps,
 [Chimera](https://chimera.engineering).
 
 ![The Devices page of the ChimeraLink window: the lit receive switch while files are being sent and received, this computer's name, address and download folder, and the Nearby list of other computers](docs/images/devices.png)
